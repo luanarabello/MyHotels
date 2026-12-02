@@ -1,0 +1,457 @@
+@page "/reservas"
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+
+<PageTitle>Gestão de Reservas — MyHotels</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="mb-0">Gestão de Reservas</h1>
+        <small class="text-muted">Confirmar/rejeitar reservas, simular pagamento, expedir documentos e gerir stocks.</small>
+    </div>
+    <a href="/reservas/create" class="btn btn-primary">+ Nova Reserva</a>
+</div>
+
+@if (!string.IsNullOrEmpty(mensagemSucesso))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @mensagemSucesso
+        <button type="button" class="btn-close" @onclick="() => mensagemSucesso = null"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(mensagemErro))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @mensagemErro
+        <button type="button" class="btn-close" @onclick="() => mensagemErro = null"></button>
+    </div>
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label">Estado</label>
+                <select class="form-select" @bind="filtroEstado">
+                    <option value="">Todos</option>
+                    <option value="Pendente">Pendente</option>
+                    <option value="Confirmada">Confirmada</option>
+                    <option value="Expedida">Expedida</option>
+                    <option value="Rejeitada">Rejeitada</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Hotel / Aparthotel</label>
+                <select class="form-select" @bind="filtroHotelId">
+                    <option value="0">Todos</option>
+                    @foreach (var hotel in hoteis)
+                    {
+                        <option value="@hotel.Id">@hotel.Nome</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Cliente</label>
+                <input type="text"
+                       class="form-control"
+                       placeholder="Nome ou email..."
+                       @bind="filtroCliente"
+                       @bind:event="oninput" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Check-in desde</label>
+                <input type="date" class="form-control" @bind="filtroDataInicio" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Check-in até</label>
+                <input type="date" class="form-control" @bind="filtroDataFim" />
+            </div>
+        </div>
+        <div class="mt-2 d-flex justify-content-end">
+            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="LimparFiltros">
+                Limpar filtros
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (aCarregar)
+{
+    <p><em>A carregar reservas...</em></p>
+}
+else if (!ReservasFiltradas.Any())
+{
+    <div class="alert alert-info">
+        Não existem reservas que correspondam aos filtros selecionados.
+    </div>
+}
+else
+{
+    <div class="mb-2 d-flex flex-wrap gap-2">
+        <span class="badge bg-secondary">Mostradas: @ReservasFiltradas.Count()</span>
+        <span class="badge bg-warning text-dark">Pendentes: @reservas.Count(r => r.Estado == "Pendente")</span>
+        <span class="badge bg-primary">Confirmadas: @reservas.Count(r => r.Estado == "Confirmada")</span>
+        <span class="badge bg-success">Expedidas: @reservas.Count(r => r.Estado == "Expedida")</span>
+    </div>
+
+    <div class="table-responsive">
+        <QuickGrid Class="table table-striped table-hover align-middle"
+                   Items="ReservasFiltradas"
+                   Pagination="paginacao">
+            <PropertyColumn Property="r => r.Id" Title="#" Sortable="true" />
+
+            <TemplateColumn Title="Cliente">
+                <div><strong>@(context.Cliente is null ? "-" : $"{context.Cliente.Nome} {context.Cliente.Apelido}".Trim())</strong></div>
+                <small class="text-muted">@context.Cliente?.Email</small>
+            </TemplateColumn>
+
+            <TemplateColumn Title="Hotel">
+                @(context.Hotel?.Nome ?? "-")
+            </TemplateColumn>
+
+            <TemplateColumn Title="Estadia" SortBy="SortPorCheckIn">
+                <div>@context.DataCheckIn.ToString("dd/MM/yyyy") → @context.DataCheckOut.ToString("dd/MM/yyyy")</div>
+                <small class="text-muted">@CalcularNoites(context) noite(s) · @context.Itens.Sum(i => i.Quantidade) unid.</small>
+            </TemplateColumn>
+
+            <PropertyColumn Property="r => r.ValorTotal" Title="Total" Format="C2" Sortable="true" />
+
+            <TemplateColumn Title="Pagamento">
+                @if (context.Pago)
+                {
+                    <span class="badge bg-success">Pago</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">Por pagar</span>
+                }
+            </TemplateColumn>
+
+            <TemplateColumn Title="Estado" SortBy="SortPorEstado">
+                <span class="badge @ObterClasseEstado(context.Estado)">@context.Estado</span>
+            </TemplateColumn>
+
+            <TemplateColumn Title="Ações">
+                <div class="d-flex flex-wrap gap-1">
+                    <a href="@($"/reservas/details?id={context.Id}")" class="btn btn-outline-info btn-sm">
+                        Gerir
+                    </a>
+
+                    @if (context.Estado == "Pendente")
+                    {
+                        <button type="button"
+                                class="btn btn-success btn-sm"
+                                disabled="@aProcessar"
+                                @onclick="() => ConfirmarReservaAsync(context.Id)">
+                            Confirmar
+                        </button>
+                        <button type="button"
+                                class="btn btn-outline-danger btn-sm"
+                                disabled="@aProcessar"
+                                @onclick="() => RejeitarReservaAsync(context.Id)">
+                            Rejeitar
+                        </button>
+                    }
+
+                    @if (!context.Pago && context.Estado != "Rejeitada")
+                    {
+                        <button type="button"
+                                class="btn btn-outline-success btn-sm"
+                                disabled="@aProcessar"
+                                @onclick="() => SimularPagamentoAsync(context.Id)">
+                            Pagar
+                        </button>
+                    }
+
+                    @if (context.Estado == "Confirmada" && context.Pago)
+                    {
+                        <button type="button"
+                                class="btn btn-primary btn-sm"
+                                disabled="@aProcessar"
+                                @onclick="() => ExpedirDocumentosAsync(context.Id)">
+                            Expedir
+                        </button>
+                    }
+                </div>
+            </TemplateColumn>
+        </QuickGrid>
+    </div>
+
+    <Paginator State="paginacao" />
+}
+
+@code {
+    private List<Reserva> reservas = new();
+    private List<Hotel> hoteis = new();
+    private readonly PaginationState paginacao = new() { ItemsPerPage = 10 };
+
+    private string filtroEstado = string.Empty;
+    private int filtroHotelId;
+    private string filtroCliente = string.Empty;
+    private DateTime? filtroDataInicio;
+    private DateTime? filtroDataFim;
+
+    private bool aCarregar = true;
+    private bool aProcessar;
+    private string? mensagemSucesso;
+    private string? mensagemErro;
+
+    private static readonly GridSort<Reserva> SortPorCheckIn =
+        GridSort<Reserva>.ByDescending(r => r.DataCheckIn);
+
+    private static readonly GridSort<Reserva> SortPorEstado =
+        GridSort<Reserva>.ByAscending(r => r.Estado);
+
+    private IQueryable<Reserva> ReservasFiltradas =>
+        reservas
+            .Where(r =>
+                (string.IsNullOrWhiteSpace(filtroEstado) || r.Estado == filtroEstado)
+                && (filtroHotelId == 0 || r.HotelId == filtroHotelId)
+                && (string.IsNullOrWhiteSpace(filtroCliente) ||
+                    (r.Cliente is not null &&
+                     ($"{r.Cliente.Nome} {r.Cliente.Apelido}".Contains(filtroCliente, StringComparison.OrdinalIgnoreCase) ||
+                      (r.Cliente.Email ?? string.Empty).Contains(filtroCliente, StringComparison.OrdinalIgnoreCase))))
+                && (!filtroDataInicio.HasValue || r.DataCheckIn.Date >= filtroDataInicio.Value.Date)
+                && (!filtroDataFim.HasValue || r.DataCheckIn.Date <= filtroDataFim.Value.Date))
+            .AsQueryable();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarDadosAsync();
+    }
+
+    private async Task CarregarDadosAsync()
+    {
+        aCarregar = true;
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+
+            hoteis = await context.Hoteis
+                .OrderBy(h => h.Nome)
+                .AsNoTracking()
+                .ToListAsync();
+
+            reservas = await context.Reservas
+                .Include(r => r.Hotel)
+                .Include(r => r.Cliente)
+                .Include(r => r.Itens)
+                    .ThenInclude(i => i.Alojamento)
+                .OrderByDescending(r => r.DataReserva)
+                .AsNoTracking()
+                .ToListAsync();
+        }
+        finally
+        {
+            aCarregar = false;
+        }
+    }
+
+    private async Task ConfirmarReservaAsync(int reservaId)
+    {
+        mensagemSucesso = null;
+        mensagemErro = null;
+        aProcessar = true;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var reserva = await context.Reservas
+                .Include(r => r.Itens)
+                    .ThenInclude(i => i.Alojamento)
+                .FirstOrDefaultAsync(r => r.Id == reservaId);
+
+            if (reserva is null)
+            {
+                mensagemErro = "Reserva não encontrada.";
+                return;
+            }
+
+            if (reserva.Estado != "Pendente")
+            {
+                mensagemErro = $"A reserva #{reservaId} não está no estado 'Pendente'.";
+                return;
+            }
+
+            reserva.Estado = "Confirmada";
+
+            foreach (var item in reserva.Itens)
+            {
+                if (item.Alojamento is not null && item.Alojamento.Stock <= 0)
+                {
+                    item.Alojamento.Disponivel = false;
+                }
+            }
+
+            await context.SaveChangesAsync();
+            mensagemSucesso = $"Reserva #{reservaId} confirmada com sucesso.";
+            await CarregarDadosAsync();
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+
+    private async Task RejeitarReservaAsync(int reservaId)
+    {
+        mensagemSucesso = null;
+        mensagemErro = null;
+        aProcessar = true;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var reserva = await context.Reservas
+                .Include(r => r.Itens)
+                    .ThenInclude(i => i.Alojamento)
+                .FirstOrDefaultAsync(r => r.Id == reservaId);
+
+            if (reserva is null)
+            {
+                mensagemErro = "Reserva não encontrada.";
+                return;
+            }
+
+            if (reserva.Estado == "Rejeitada")
+            {
+                mensagemErro = $"A reserva #{reservaId} já se encontra rejeitada.";
+                return;
+            }
+
+            if (reserva.Estado == "Expedida")
+            {
+                mensagemErro = $"A reserva #{reservaId} já foi expedida e não pode ser rejeitada.";
+                return;
+            }
+
+            // Repor o stock de todos os alojamentos desta reserva
+            foreach (var item in reserva.Itens)
+            {
+                if (item.Alojamento is not null)
+                {
+                    item.Alojamento.Stock += item.Quantidade;
+                    if (item.Alojamento.Stock > 0)
+                    {
+                        item.Alojamento.Disponivel = true;
+                    }
+                }
+            }
+
+            reserva.Estado = "Rejeitada";
+            await context.SaveChangesAsync();
+
+            mensagemSucesso = $"Reserva #{reservaId} rejeitada e stock dos alojamentos reposto.";
+            await CarregarDadosAsync();
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+
+    private async Task SimularPagamentoAsync(int reservaId)
+    {
+        mensagemSucesso = null;
+        mensagemErro = null;
+        aProcessar = true;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var reserva = await context.Reservas.FindAsync(reservaId);
+            if (reserva is null)
+            {
+                mensagemErro = "Reserva não encontrada.";
+                return;
+            }
+
+            if (reserva.Estado == "Rejeitada")
+            {
+                mensagemErro = "Não é possível registar pagamento numa reserva rejeitada.";
+                return;
+            }
+
+            reserva.Pago = true;
+            await context.SaveChangesAsync();
+
+            mensagemSucesso = $"Pagamento simulado e registado para a reserva #{reservaId}.";
+            await CarregarDadosAsync();
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+
+    private async Task ExpedirDocumentosAsync(int reservaId)
+    {
+        mensagemSucesso = null;
+        mensagemErro = null;
+        aProcessar = true;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var reserva = await context.Reservas
+                .Include(r => r.Cliente)
+                .FirstOrDefaultAsync(r => r.Id == reservaId);
+
+            if (reserva is null)
+            {
+                mensagemErro = "Reserva não encontrada.";
+                return;
+            }
+
+            if (reserva.Estado != "Confirmada")
+            {
+                mensagemErro = "A reserva tem de estar confirmada antes de expedir os documentos.";
+                return;
+            }
+
+            if (!reserva.Pago)
+            {
+                mensagemErro = "Registe o pagamento antes de expedir os documentos ao cliente.";
+                return;
+            }
+
+            reserva.Estado = "Expedida";
+            await context.SaveChangesAsync();
+
+            mensagemSucesso = $"Documentos/voucher da reserva #{reservaId} expedidos (simulação) para {reserva.Cliente?.Email}.";
+            await CarregarDadosAsync();
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+
+    private void LimparFiltros()
+    {
+        filtroEstado = string.Empty;
+        filtroHotelId = 0;
+        filtroCliente = string.Empty;
+        filtroDataInicio = null;
+        filtroDataFim = null;
+    }
+
+    private static int CalcularNoites(Reserva r) =>
+        Math.Max(1, (r.DataCheckOut.Date - r.DataCheckIn.Date).Days);
+
+    private static string ObterClasseEstado(string estado) => estado switch
+    {
+        "Confirmada" => "bg-primary",
+        "Expedida" => "bg-success",
+        "Rejeitada" => "bg-danger",
+        _ => "bg-warning text-dark"
+    };
+}

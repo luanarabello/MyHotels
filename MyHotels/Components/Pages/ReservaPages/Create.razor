@@ -1,0 +1,264 @@
+@page "/reservas/create"
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+
+@inject IServiceScopeFactory ScopeFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Nova Reserva — MyHotels</PageTitle>
+
+<h1>Nova Reserva (Backoffice)</h1>
+<p class="text-muted">Permite criar uma reserva de demonstração ou de balcão respeitando as regras de negócio (1 hotel, stock e modo de reserva).</p>
+<hr />
+
+@if (!string.IsNullOrEmpty(mensagemErro))
+{
+    <div class="alert alert-danger" role="alert">@mensagemErro</div>
+}
+
+@if (aCarregar)
+{
+    <p><em>A carregar dados...</em></p>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-7">
+            <fieldset disabled="@aGuardar">
+            <div class="mb-3">
+                <label class="form-label">Cliente *</label>
+                <select class="form-select" @bind="clienteId">
+                    <option value="">-- Selecionar cliente ativo --</option>
+                    @foreach (var c in clientesAtivos)
+                    {
+                        <option value="@c.Id">@($"{c.Nome} {c.Apelido}".Trim()) (@c.Email)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Hotel / Aparthotel *</label>
+                <select class="form-select" @bind="hotelId" @bind:after="AoAlterarHotel">
+                    <option value="0">-- Selecionar hotel --</option>
+                    @foreach (var h in hoteis)
+                    {
+                        <option value="@h.Id">@h.Nome (@h.Localizacao)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Data Check-in *</label>
+                    <input type="date" class="form-control" @bind="dataCheckIn" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Data Check-out *</label>
+                    <input type="date" class="form-control" @bind="dataCheckOut" />
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Alojamento (apenas ativos, disponíveis para reserva e com stock) *</label>
+                <select class="form-select" @bind="alojamentoId" disabled="@(hotelId == 0)">
+                    <option value="0">-- Selecionar alojamento --</option>
+                    @foreach (var a in AlojamentosDoHotel)
+                    {
+                        <option value="@a.Id">@a.Nome — @a.PrecoFinal.ToString("C2")/noite (Stock: @a.Stock)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="row g-2 mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">Quantidade *</label>
+                    <input type="number" class="form-control" min="1" @bind="quantidade" />
+                </div>
+                <div class="col-md-8 d-flex align-items-end">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="chkPago" @bind="pagarAgora" />
+                        <label class="form-check-label" for="chkPago">Simular pagamento imediato</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert alert-light border">
+                <strong>Total estimado:</strong> @TotalEstimado.ToString("C2")
+                <small class="text-muted">(@Noites noite(s) × @quantidade unidade(s))</small>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-primary" @onclick="CriarReservaAsync">
+                    @(aGuardar ? "A guardar..." : "Criar Reserva")
+                </button>
+                <a href="/reservas" class="btn btn-outline-secondary">Voltar</a>
+            </div>
+            </fieldset>
+        </div>
+    </div>
+}
+
+@code {
+    private List<ApplicationUser> clientesAtivos = new();
+    private List<Hotel> hoteis = new();
+    private List<Alojamento> alojamentos = new();
+
+    private string clienteId = string.Empty;
+    private int hotelId;
+    private int alojamentoId;
+    private int quantidade = 1;
+    private DateTime dataCheckIn = DateTime.Today.AddDays(1);
+    private DateTime dataCheckOut = DateTime.Today.AddDays(2);
+    private bool pagarAgora = true;
+
+    private bool aCarregar = true;
+    private bool aGuardar;
+    private string? mensagemErro;
+
+    private IEnumerable<Alojamento> AlojamentosDoHotel =>
+        alojamentos.Where(a => a.HotelId == hotelId);
+
+    private int Noites => Math.Max(1, (dataCheckOut.Date - dataCheckIn.Date).Days);
+
+    private decimal TotalEstimado
+    {
+        get
+        {
+            var aloj = alojamentos.FirstOrDefault(a => a.Id == alojamentoId);
+            return aloj is null ? 0m : aloj.PrecoFinal * Math.Max(1, quantidade) * Noites;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var clientesRole = await userManager.GetUsersInRoleAsync(AppConfig.RoleCliente);
+        clientesAtivos = clientesRole
+            .Where(u => u.Estado == "Ativo")
+            .OrderBy(u => u.Nome)
+            .ToList();
+
+        hoteis = await context.Hoteis
+            .Where(h => h.Ativo)
+            .OrderBy(h => h.Nome)
+            .AsNoTracking()
+            .ToListAsync();
+
+        alojamentos = await context.Alojamentos
+            .Include(a => a.ModoDisponibilizacao)
+            .Where(a => a.Ativo
+                        && a.Disponivel
+                        && a.Stock > 0
+                        && a.ModoDisponibilizacao != null
+                        && a.ModoDisponibilizacao.ParaReserva)
+            .OrderBy(a => a.Nome)
+            .AsNoTracking()
+            .ToListAsync();
+
+        aCarregar = false;
+    }
+
+    private void AoAlterarHotel()
+    {
+        alojamentoId = 0;
+    }
+
+    private async Task CriarReservaAsync()
+    {
+        mensagemErro = null;
+
+        if (string.IsNullOrWhiteSpace(clienteId))
+        {
+            mensagemErro = "Selecione um cliente ativo.";
+            return;
+        }
+
+        if (hotelId <= 0 || alojamentoId <= 0)
+        {
+            mensagemErro = "Selecione o hotel e o alojamento.";
+            return;
+        }
+
+        if (dataCheckOut.Date <= dataCheckIn.Date)
+        {
+            mensagemErro = "A data de Check-out deve ser posterior à data de Check-in.";
+            return;
+        }
+
+        if (quantidade < 1)
+        {
+            mensagemErro = "A quantidade deve ser pelo menos 1.";
+            return;
+        }
+
+        aGuardar = true;
+        try
+        {
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+            var aloj = await context.Alojamentos
+                .Include(a => a.ModoDisponibilizacao)
+                .FirstOrDefaultAsync(a => a.Id == alojamentoId && a.HotelId == hotelId);
+
+            if (aloj is null || !aloj.Ativo || !aloj.Disponivel || aloj.ModoDisponibilizacao?.ParaReserva != true)
+            {
+                mensagemErro = "O alojamento selecionado não está disponível para reserva.";
+                return;
+            }
+
+            if (aloj.Stock < quantidade)
+            {
+                mensagemErro = $"Stock insuficiente. Disponível: {aloj.Stock}.";
+                return;
+            }
+
+            var noites = (dataCheckOut.Date - dataCheckIn.Date).Days;
+            var total = aloj.PrecoFinal * quantidade * noites;
+
+            var reserva = new Reserva
+            {
+                ClienteId = clienteId,
+                HotelId = hotelId,
+                DataReserva = DateTime.UtcNow,
+                DataCheckIn = dataCheckIn.Date,
+                DataCheckOut = dataCheckOut.Date,
+                Estado = "Pendente",
+                Pago = pagarAgora,
+                ValorTotal = total,
+                Itens =
+                [
+                    new ItemReserva
+                    {
+                        AlojamentoId = aloj.Id,
+                        Quantidade = quantidade,
+                        PrecoUnitario = aloj.PrecoFinal
+                    }
+                ]
+            };
+
+            aloj.Stock -= quantidade;
+            if (aloj.Stock == 0)
+            {
+                aloj.Disponivel = false;
+            }
+
+            context.Reservas.Add(reserva);
+            await context.SaveChangesAsync();
+
+            NavigationManager.NavigateTo($"/reservas/details?id={reserva.Id}");
+        }
+        finally
+        {
+            aGuardar = false;
+        }
+    }
+}

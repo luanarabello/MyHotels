@@ -1,0 +1,371 @@
+@page "/utilizadores"
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject IServiceScopeFactory ScopeFactory
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Gestão de Utilizadores — MyHotels</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="mb-0">Gestão de Utilizadores</h1>
+        <small class="text-muted">
+            @if (isAdmin)
+            {
+                <span>Perfil <strong>Administrador</strong>: gestão completa de utilizadores, funções e estados.</span>
+            }
+            else
+            {
+                <span>Perfil <strong>Funcionário</strong>: gestão de Clientes e Fornecedores (aprovação Pendente ↔ Ativo).</span>
+            }
+        </small>
+    </div>
+    <a href="/utilizadores/create" class="btn btn-primary">+ Novo Utilizador</a>
+</div>
+
+@if (!string.IsNullOrEmpty(mensagemSucesso))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @mensagemSucesso
+        <button type="button" class="btn-close" @onclick="() => mensagemSucesso = null"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(mensagemErro))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @mensagemErro
+        <button type="button" class="btn-close" @onclick="() => mensagemErro = null"></button>
+    </div>
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Pesquisar</label>
+                <input type="text"
+                       class="form-control"
+                       placeholder="Nome, email ou NIF..."
+                       @bind="filtroTexto"
+                       @bind:event="oninput" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Função (Role)</label>
+                <select class="form-select" @bind="filtroRole">
+                    <option value="">Todas</option>
+                    @foreach (var role in AppConfig.Roles)
+                    {
+                        <option value="@role">@role</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Estado</label>
+                <select class="form-select" @bind="filtroEstado">
+                    <option value="">Todos</option>
+                    <option value="Pendente">Pendente</option>
+                    <option value="Ativo">Ativo</option>
+                    <option value="Inativo">Inativo</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="button" class="btn btn-outline-secondary w-100" @onclick="LimparFiltros">
+                    Limpar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (aCarregar)
+{
+    <p><em>A carregar utilizadores...</em></p>
+}
+else
+{
+    var pendentes = utilizadores.Count(u => u.Estado == "Pendente");
+    <div class="mb-2 d-flex gap-2">
+        <span class="badge bg-secondary">Total: @UtilizadoresFiltrados.Count()</span>
+        @if (pendentes > 0)
+        {
+            <span class="badge bg-warning text-dark">Pendentes de aprovação: @pendentes</span>
+        }
+    </div>
+
+    <div class="table-responsive">
+        <QuickGrid Class="table table-striped table-hover align-middle"
+                   Items="UtilizadoresFiltrados"
+                   Pagination="paginacao">
+            <TemplateColumn Title="Nome" SortBy="SortPorNome">
+                <div>
+                    <strong>@context.NomeCompleto</strong>
+                    @if (context.Id == currentUserId)
+                    {
+                        <span class="badge bg-info text-dark ms-1">A tua conta</span>
+                    }
+                </div>
+                <small class="text-muted">@context.Email</small>
+            </TemplateColumn>
+
+            <PropertyColumn Property="u => u.NIF" Title="NIF" />
+
+            <TemplateColumn Title="Funções">
+                @if (context.Roles.Count == 0)
+                {
+                    <span class="badge bg-light text-dark border">Sem função</span>
+                }
+                else
+                {
+                    @foreach (var role in context.Roles)
+                    {
+                        <span class="badge @ObterClasseRole(role) me-1">@role</span>
+                    }
+                }
+            </TemplateColumn>
+
+            <TemplateColumn Title="Estado" SortBy="SortPorEstado">
+                <span class="badge @ObterClasseEstado(context.Estado)">@context.Estado</span>
+            </TemplateColumn>
+
+            <PropertyColumn Property="u => u.DataRegisto" Title="Registo" Format="dd/MM/yyyy" Sortable="true" />
+
+            <TemplateColumn Title="Ações">
+                <div class="d-flex flex-wrap gap-1">
+                    <a href="@($"/utilizadores/details?id={context.Id}")" class="btn btn-outline-info btn-sm">
+                        Detalhes
+                    </a>
+
+                    @if (PodeGerir(context))
+                    {
+                        <a href="@($"/utilizadores/edit?id={context.Id}")" class="btn btn-outline-primary btn-sm">
+                            Editar
+                        </a>
+
+                        @if (context.Id != currentUserId)
+                        {
+                            @if (context.Estado != "Ativo")
+                            {
+                                <button type="button"
+                                        class="btn btn-success btn-sm"
+                                        disabled="@aProcessar"
+                                        @onclick='() => AlterarEstadoAsync(context, "Ativo")'>
+                                    Ativar
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button"
+                                        class="btn btn-warning btn-sm"
+                                        disabled="@aProcessar"
+                                        @onclick='() => AlterarEstadoAsync(context, "Pendente")'>
+                                    Pendente
+                                </button>
+                            }
+
+                            <a href="@($"/utilizadores/delete?id={context.Id}")" class="btn btn-outline-danger btn-sm">
+                                Apagar
+                            </a>
+                        }
+                    }
+                </div>
+            </TemplateColumn>
+        </QuickGrid>
+    </div>
+
+    <Paginator State="paginacao" />
+}
+
+@code {
+    private List<UtilizadorLinha> utilizadores = new();
+    private readonly PaginationState paginacao = new() { ItemsPerPage = 10 };
+
+    private string filtroTexto = string.Empty;
+    private string filtroRole = string.Empty;
+    private string filtroEstado = string.Empty;
+
+    private string? currentUserId;
+    private bool isAdmin;
+    private bool aCarregar = true;
+    private bool aProcessar;
+    private string? mensagemSucesso;
+    private string? mensagemErro;
+
+    private static readonly GridSort<UtilizadorLinha> SortPorNome =
+        GridSort<UtilizadorLinha>.ByAscending(u => u.NomeCompleto);
+
+    private static readonly GridSort<UtilizadorLinha> SortPorEstado =
+        GridSort<UtilizadorLinha>.ByAscending(u => u.Estado);
+
+    private IQueryable<UtilizadorLinha> UtilizadoresFiltrados =>
+        utilizadores
+            .Where(u =>
+                (string.IsNullOrWhiteSpace(filtroTexto) ||
+                 u.NomeCompleto.Contains(filtroTexto, StringComparison.OrdinalIgnoreCase) ||
+                 u.Email.Contains(filtroTexto, StringComparison.OrdinalIgnoreCase) ||
+                 (!string.IsNullOrEmpty(u.NIF) && u.NIF.Contains(filtroTexto, StringComparison.OrdinalIgnoreCase)))
+                && (string.IsNullOrWhiteSpace(filtroRole) || u.Roles.Contains(filtroRole))
+                && (string.IsNullOrWhiteSpace(filtroEstado) || u.Estado == filtroEstado))
+            .AsQueryable();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        currentUserId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        isAdmin = authState.User.IsInRole(AppConfig.RoleAdmin);
+
+        await CarregarUtilizadoresAsync();
+    }
+
+    private async Task CarregarUtilizadoresAsync()
+    {
+        aCarregar = true;
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+
+            // 2 queries fixas (sem N+1): utilizadores + mapa de roles por utilizador
+            var lista = await context.Users
+                .AsNoTracking()
+                .OrderByDescending(u => u.DataRegisto)
+                .ToListAsync();
+
+            var rolesPorUtilizador = await (
+                from ur in context.UserRoles.AsNoTracking()
+                join r in context.Roles.AsNoTracking() on ur.RoleId equals r.Id
+                select new { ur.UserId, RoleName = r.Name ?? string.Empty }
+            ).ToListAsync();
+
+            var mapaRoles = rolesPorUtilizador
+                .GroupBy(x => x.UserId)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.RoleName).ToList());
+
+            utilizadores = lista.Select(u => new UtilizadorLinha
+            {
+                Id = u.Id,
+                NomeCompleto = $"{u.Nome} {u.Apelido}".Trim(),
+                Email = u.Email ?? u.UserName ?? string.Empty,
+                NIF = u.NIF ?? "-",
+                Estado = u.Estado,
+                DataRegisto = u.DataRegisto,
+                Roles = mapaRoles.TryGetValue(u.Id, out var roles) ? roles : new List<string>()
+            }).ToList();
+        }
+        finally
+        {
+            aCarregar = false;
+        }
+    }
+
+    private bool PodeGerir(UtilizadorLinha alvo)
+    {
+        if (isAdmin)
+        {
+            return true;
+        }
+
+        // Funcionário não pode gerir contas de Administrador nem de Funcionário
+        return !alvo.Roles.Contains(AppConfig.RoleAdmin)
+            && !alvo.Roles.Contains(AppConfig.RoleFuncionario);
+    }
+
+    private async Task AlterarEstadoAsync(UtilizadorLinha alvo, string novoEstado)
+    {
+        mensagemSucesso = null;
+        mensagemErro = null;
+
+        if (alvo.Id == currentUserId)
+        {
+            mensagemErro = "Não é permitido desativar ou alterar o estado da própria conta.";
+            return;
+        }
+
+        if (!PodeGerir(alvo))
+        {
+            mensagemErro = "Não tem permissões para alterar o estado deste utilizador.";
+            return;
+        }
+
+        aProcessar = true;
+        try
+        {
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+            var user = await userManager.FindByIdAsync(alvo.Id);
+            if (user is null)
+            {
+                mensagemErro = "Utilizador não encontrado.";
+                return;
+            }
+
+            var rolesAtuais = await userManager.GetRolesAsync(user);
+            if (!isAdmin && (rolesAtuais.Contains(AppConfig.RoleAdmin) || rolesAtuais.Contains(AppConfig.RoleFuncionario)))
+            {
+                mensagemErro = "Apenas Administradores podem gerir contas de Administrador ou Funcionário.";
+                return;
+            }
+
+            user.Estado = novoEstado;
+            if (novoEstado == "Ativo")
+            {
+                user.EmailConfirmed = true;
+            }
+
+            var resultado = await userManager.UpdateAsync(user);
+            if (!resultado.Succeeded)
+            {
+                mensagemErro = string.Join(" ", resultado.Errors.Select(e => e.Description));
+                return;
+            }
+
+            mensagemSucesso = $"Estado de '{alvo.Email}' alterado para '{novoEstado}'.";
+            await CarregarUtilizadoresAsync();
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+
+    private void LimparFiltros()
+    {
+        filtroTexto = string.Empty;
+        filtroRole = string.Empty;
+        filtroEstado = string.Empty;
+    }
+
+    private static string ObterClasseEstado(string estado) => estado switch
+    {
+        "Ativo" => "bg-success",
+        "Pendente" => "bg-warning text-dark",
+        _ => "bg-secondary"
+    };
+
+    private static string ObterClasseRole(string role) => role switch
+    {
+        AppConfig.RoleAdmin => "bg-danger",
+        AppConfig.RoleFuncionario => "bg-primary",
+        AppConfig.RoleFornecedor => "bg-dark",
+        _ => "bg-info text-dark"
+    };
+
+    private sealed class UtilizadorLinha
+    {
+        public string Id { get; set; } = string.Empty;
+        public string NomeCompleto { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string NIF { get; set; } = "-";
+        public string Estado { get; set; } = "Pendente";
+        public DateTime DataRegisto { get; set; }
+        public List<string> Roles { get; set; } = new();
+    }
+}
