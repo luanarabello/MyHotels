@@ -99,6 +99,7 @@ public class AuthController : ControllerBase
         var email = dto.Email.Trim();
         var user = await _userManager.FindByEmailAsync(email);
 
+        // 1. Existe este email E a password bate certo com o PasswordHash da BD?
         if (user is null || !await _userManager.CheckPasswordAsync(user, dto.Password))
         {
             return Unauthorized(new AuthResponseDto
@@ -107,7 +108,7 @@ public class AuthController : ControllerBase
                 Mensagem = "Email ou palavra-passe inválidos."
             });
         }
-
+        // 2. Está Pendente?
         if (string.Equals(user.Estado, "Pendente", StringComparison.OrdinalIgnoreCase))
         {
             return StatusCode(StatusCodes.Status403Forbidden, new AuthResponseDto
@@ -116,7 +117,7 @@ public class AuthController : ControllerBase
                 Mensagem = "A sua conta ainda está pendente de aprovação no Backoffice."
             });
         }
-
+        // 3. Está Inativo?
         if (!string.Equals(user.Estado, "Ativo", StringComparison.OrdinalIgnoreCase))
         {
             return StatusCode(StatusCodes.Status403Forbidden, new AuthResponseDto
@@ -125,7 +126,7 @@ public class AuthController : ControllerBase
                 Mensagem = "A sua conta encontra-se inativa."
             });
         }
-
+        // 4. Tudo OK! Vai buscar roles, gera o Token JWT e devolve 200 OK
         var roles = (await _userManager.GetRolesAsync(user)).ToList();
         var nomeCompleto = $"{user.Nome} {user.Apelido}".Trim();
         var token = GerarTokenJwt(user, nomeCompleto, roles);

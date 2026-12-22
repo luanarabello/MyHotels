@@ -6,6 +6,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using RESTfulAPI.Data;
+using RESTfulAPI.Repositories;
+using RESTfulAPI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +17,9 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(connectionString));
+
+builder.Services.AddScoped<PagamentoSimulado>();
+builder.Services.AddScoped<IReservaRepository, ReservaRepository>();
 
 // Identity ligado à mesma BD (sem cookies, porque a API usa JWT)
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
