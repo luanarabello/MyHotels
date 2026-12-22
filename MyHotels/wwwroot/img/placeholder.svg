@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="240" viewBox="0 0 440 240">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f2942"/>
+      <stop offset="100%" stop-color="#1e4d7b"/>
+    </linearGradient>
+  </defs>
+  <rect width="440" height="240" rx="8" fill="url(#bg)"/>
+  <g fill="none" stroke="#dbeafe" stroke-width="3" opacity="0.85" transform="translate(175, 52)">
+    <rect x="8" y="18" width="74" height="72" rx="4"/>
+    <path d="M24 34h10v10H24zm20 0h10v10H44zm20 0h10v10H64zM24 54h10v10H24zm20 0h10v10H44zm20 0h10v10H64z"/>
+    <rect x="37" y="72" width="16" height="18"/>
+    <path d="M2 90h86"/>
+  </g>
+  <text x="220" y="176" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="600" fill="#ffffff">MyHotels</text>
+  <text x="220" y="200" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#bfdbfe">Sem imagem disponível</text>
+</svg>

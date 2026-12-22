@@ -1,7 +1,135 @@
 ﻿@page "/"
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Início</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="py-3">
+    <div class="p-4 p-md-5 mb-4 rounded-3 text-white shadow-sm"
+         style="background: linear-gradient(135deg, #0b2545 0%, #1d5b96 100%);">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <h1 class="display-6 fw-bold mb-2">Bem-vindo ao MyHotels</h1>
+                <p class="lead mb-0 opacity-90">
+                    Plataforma interna para gerir hotéis, aparthoteis, categorias, modos de disponibilização
+                    e alojamentos da cadeia MyHotels.
+                </p>
+            </div>
+            <div class="col-lg-4 text-center">
+                <img src="img/placeholder.svg" alt="MyHotels" class="img-fluid rounded shadow-sm" style="max-height: 150px;" />
+            </div>
+        </div>
+    </div>
 
-Welcome to your new app.
+    <AuthorizeView Roles="Administrador,Funcionario">
+        <Authorized>
+            @if (erroCarregamento is not null)
+            {
+                <div class="alert alert-warning" role="alert">
+                    <strong>Aviso:</strong> Não foi possível carregar os indicadores da base de dados (@erroCarregamento).
+                </div>
+            }
+            else if (aCarregar)
+            {
+                <p class="text-muted">A carregar resumo do catálogo...</p>
+            }
+            else
+            {
+                <h2 class="h5 fw-semibold text-secondary mb-3">Resumo do Catálogo</h2>
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-muted small text-uppercase fw-semibold">Hotéis / Aparthoteis</div>
+                                <div class="display-6 fw-bold text-primary my-1">@totalHoteis</div>
+                                <div class="small text-muted mb-3">@hoteisAtivos ativos</div>
+                                <a href="hoteis" class="btn btn-sm btn-outline-primary">Gerir Hotéis</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-muted small text-uppercase fw-semibold">Categorias</div>
+                                <div class="display-6 fw-bold text-primary my-1">@totalCategorias</div>
+                                <div class="small text-muted mb-3">Incluindo subcategorias</div>
+                                <a href="categorias" class="btn btn-sm btn-outline-primary">Gerir Categorias</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-muted small text-uppercase fw-semibold">Modos de Disp.</div>
+                                <div class="display-6 fw-bold text-primary my-1">@totalModos</div>
+                                <div class="small text-muted mb-3">Reserva vs. apenas listagem</div>
+                                <a href="modos-disponibilizacao" class="btn btn-sm btn-outline-primary">Gerir Modos</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-muted small text-uppercase fw-semibold">Alojamentos</div>
+                                <div class="display-6 fw-bold text-primary my-1">@totalAlojamentos</div>
+                                <div class="small text-muted mb-3">@alojamentosAtivos ativos</div>
+                                <a href="alojamentos" class="btn btn-sm btn-outline-primary">Gerir Alojamentos</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </Authorized>
+        <NotAuthorized>
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 fw-semibold mb-2">Acesso Reservado à Equipa</h2>
+                    <p class="text-muted mb-3">
+                        Inicie sessão com uma conta de <strong>Administrador</strong> ou <strong>Funcionário</strong>
+                        para gerir o catálogo de hotéis e alojamentos.
+                    </p>
+                    <a href="Account/Login" class="btn btn-primary me-2">Iniciar Sessão</a>
+                    <a href="sobre" class="btn btn-outline-secondary">Saber Mais</a>
+                </div>
+            </div>
+        </NotAuthorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    private bool aCarregar = true;
+    private string? erroCarregamento;
+
+    private int totalHoteis;
+    private int hoteisAtivos;
+    private int totalCategorias;
+    private int totalModos;
+    private int totalAlojamentos;
+    private int alojamentosAtivos;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            totalHoteis = await context.Hoteis.CountAsync();
+            hoteisAtivos = await context.Hoteis.CountAsync(h => h.Ativo);
+            totalCategorias = await context.Categorias.CountAsync();
+            totalModos = await context.ModosDisponibilizacao.CountAsync();
+            totalAlojamentos = await context.Alojamentos.CountAsync();
+            alojamentosAtivos = await context.Alojamentos.CountAsync(a => a.Ativo);
+        }
+        catch (Exception ex)
+        {
+            erroCarregamento = ex.Message;
+        }
+        finally
+        {
+            aCarregar = false;
+        }
+    }
+}

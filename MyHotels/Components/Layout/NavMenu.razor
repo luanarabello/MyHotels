@@ -8,15 +8,54 @@
     </div>
 </div>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+<input type="checkbox" title="Menu de navegação" class="navbar-toggler" />
 
 <div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
     <nav class="flex-column">
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Início
             </NavLink>
         </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="sobre">
+                <span class="bi bi-info-circle-nav-menu" aria-hidden="true"></span> Sobre
+            </NavLink>
+        </div>
+
+        <!-- Gestão do catálogo -->
+        <AuthorizeView Roles="Administrador,Funcionario">
+            <Authorized>
+                <div class="nav-section-label px-3">Catálogo</div>
+
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="hoteis">
+                        <span class="bi bi-building-nav-menu" aria-hidden="true"></span> Hotéis
+                    </NavLink>
+                </div>
+
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="categorias">
+                        <span class="bi bi-tags-fill-nav-menu" aria-hidden="true"></span> Categorias
+                    </NavLink>
+                </div>
+
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="modos-disponibilizacao">
+                        <span class="bi bi-sliders-nav-menu" aria-hidden="true"></span> Modos de Disp.
+                    </NavLink>
+                </div>
+
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="alojamentos">
+                        <span class="bi bi-door-open-nav-menu" aria-hidden="true"></span> Alojamentos
+                    </NavLink>
+                </div>
+            </Authorized>
+        </AuthorizeView>
+
+        <div class="nav-section-label px-3">Conta</div>
 
         <AuthorizeView>
             <Authorized>
@@ -30,7 +69,7 @@
                         <AntiforgeryToken />
                         <input type="hidden" name="ReturnUrl" value="@currentUrl" />
                         <button type="submit" class="nav-link">
-                            <span class="bi bi-arrow-bar-left-nav-menu" aria-hidden="true"></span> Logout
+                            <span class="bi bi-arrow-bar-left-nav-menu" aria-hidden="true"></span> Terminar Sessão
                         </button>
                     </form>
                 </div>
@@ -38,12 +77,12 @@
             <NotAuthorized>
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="Account/Register">
-                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Register
+                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Registar
                     </NavLink>
                 </div>
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="Account/Login">
-                        <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> Login
+                        <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> Entrar
                     </NavLink>
                 </div>
             </NotAuthorized>
@@ -71,4 +110,3 @@
         NavigationManager.LocationChanged -= OnLocationChanged;
     }
 }
-

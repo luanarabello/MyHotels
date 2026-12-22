@@ -1,10 +1,12 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using MyHotels.Components;
 using MyHotels.Components.Account;
 using MyHotels.Data;
+using MyHotels.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,6 +45,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options => options.SignIn.Requ
 builder.Services.AddQuickGridEntityFrameworkAdapter();
 
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
+builder.Services.AddScoped<ImagemService>();
 
 var app = builder.Build();
 
@@ -59,6 +62,14 @@ using (var scope = app.Services.CreateScope())
         logger.LogWarning(ex, "Falha ao inicializar os dados base. Verifique se as migrations já foram aplicadas.");
     }
 }
+
+// Garante cultura pt-PT no pipeline HTTP e no circuito Blazor (datas, moeda em euros, vírgula decimal)
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(culturaPt),
+    SupportedCultures = [culturaPt],
+    SupportedUICultures = [culturaPt]
+});
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
