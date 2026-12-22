@@ -86,8 +86,14 @@ erDiagram
 - **Abstração de armazenamento (`Data/Interfaces/IArmazenamentoLocal.cs`):** Contrato partilhado para persistência segura de sessão e carrinho nas plataformas Web (`ProtectedLocalStorage`) e MAUI (`SecureStorage`).
 - **Autenticação no cliente (`JwtAuthStateProvider.cs`, `AuthService.cs`):** Descodificação do payload JWT, verificação automática da data de expiração (`exp`), notificação em tempo real do estado de autenticação (`AuthenticationStateProvider`) e comunicação HTTP com `/api/auth/*`.
 - **Carrinho e Reservas (`CarrinhoService.cs`, `ReservaService.cs`):** Gestão de itens e quantidades com bloqueio de mistura de hotéis diferentes, evento `OnChange` para atualização reativa da interface, persistência local do carrinho (preservado durante o fluxo de login) e envio autenticado (`Authorization: Bearer <token>`) para `/api/reservas`.
+- **Páginas Públicas Partilhadas (`RCLMyHotels/Pages/`):**
+  - `Login.razor` (`/login`) com suporte a retorno seguro (`?voltar=...`) e aviso quando já autenticado;
+  - `Registo.razor` (`/registo`) com todos os campos específicos de Cliente, confirmação de palavra-passe e indicação de estado `Pendente` de aprovação;
+  - `Carrinho.razor` (`/carrinho`) com atualização reativa (`IDisposable` + `OnChange`), controlo de quantidades limitado ao stock e indicação da unicidade de hotel;
+  - `Checkout.razor` (`/checkout`) com deteção de utilizador anónimo (encaminhando para `/login?voltar=checkout` sem perder o carrinho), seleção de datas Check-in/Check-out, cálculo dinâmico de noites e pagamento simulado com cartões de teste (`4242...` / `4000...`);
+  - `MinhasReservas.razor` (`/minhas-reservas`) com listagem histórica, estado de pagamento, itens reservados e identificação do voucher `MYH-XXXXXX` quando expedida.
 
-*(Módulos de Catálogo no Backoffice/API e páginas públicas de Frontend a completar nas etapas seguintes.)*
+*(Módulos de Catálogo no Backoffice/API e ligação final nos hospedeiros `MyHotelsWeb`/`MyHotelsMAUI` a completar na etapa seguinte.)*
 
 ---
 

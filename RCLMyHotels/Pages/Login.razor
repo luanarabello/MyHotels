@@ -1,0 +1,136 @@
+@page "/login"
+
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using RCLMyHotels.Data.Interfaces
+
+@inject IAuthService AuthService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Iniciar Sessão — MyHotels</PageTitle>
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="card-title mb-1">Iniciar Sessão</h2>
+                    <p class="text-muted small mb-4">Entre com a sua conta de cliente MyHotels.</p>
+
+                    @* Se o utilizador já estiver autenticado, mostra aviso e atalho para Sair ou ver reservas *@
+                    <AuthorizeView>
+                        <Authorized Context="auth">
+                            <div class="alert alert-info">
+                                Já tem sessão iniciada como <strong>@(auth.User.Identity?.Name ?? "Utilizador")</strong>.
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a href="/minhas-reservas" class="btn btn-primary">Minhas Reservas</a>
+                                <button type="button" class="btn btn-outline-danger" @onclick="SairAsync">
+                                    Terminar Sessão
+                                </button>
+                            </div>
+                        </Authorized>
+                        <NotAuthorized Context="anon">
+                            @if (!string.IsNullOrWhiteSpace(mensagemErro))
+                            {
+                                <div class="alert alert-danger" role="alert">@mensagemErro</div>
+                            }
+
+                            @* EditForm valida automaticamente os [Required] e [EmailAddress] do LoginModel *@
+                            <EditForm Model="modelo" OnValidSubmit="EntrarAsync">
+                                <DataAnnotationsValidator />
+
+                                @* fieldset disabled impede duplo clique enquanto a API responde *@
+                                <fieldset disabled="@aProcessar">
+                                    <div class="mb-3">
+                                        <label class="form-label">Email</label>
+                                        <InputText class="form-control" @bind-Value="modelo.Email" placeholder="cliente@myhotels.pt" />
+                                        <ValidationMessage For="() => modelo.Email" class="text-danger small" />
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Palavra-passe</label>
+                                        <InputText type="password" class="form-control" @bind-Value="modelo.Password" />
+                                        <ValidationMessage For="() => modelo.Password" class="text-danger small" />
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        @(aProcessar ? "A autenticar..." : "Entrar")
+                                    </button>
+                                </fieldset>
+                            </EditForm>
+
+                            <hr class="my-4" />
+                            <p class="text-center mb-0 small">
+                                Ainda não tem conta?
+                                <a href="/registo">Criar conta de Cliente</a>
+                            </p>
+                        </NotAuthorized>
+                    </AuthorizeView>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    // Apanha ?voltar=checkout no URL (ex.: quando o cliente veio do Checkout sem login)
+    [SupplyParameterFromQuery]
+    public string? Voltar { get; set; }
+
+    private LoginModel modelo = new();
+    private bool aProcessar;
+    private string? mensagemErro;
+
+    private async Task EntrarAsync()
+    {
+        mensagemErro = null;
+        aProcessar = true;
+
+        try
+        {
+            // Chama POST /api/auth/login através do AuthService (Passo 5)
+            var resultado = await AuthService.LoginAsync(modelo);
+
+            if (!resultado.Sucesso)
+            {
+                // Mostra erro devolvido pela API (ex.: credenciais erradas 401 ou conta Pendente 403)
+                mensagemErro = resultado.Mensagem ?? "Não foi possível iniciar sessão.";
+                return;
+            }
+
+            // Redireciona para o destino seguro pedido em ?voltar=... ou para a página inicial "/"
+            var destino = ObterDestinoSeguro(Voltar);
+            NavigationManager.NavigateTo(destino);
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+
+    private async Task SairAsync()
+    {
+        await AuthService.LogoutAsync();
+        NavigationManager.NavigateTo("/");
+    }
+
+    // Garante que ?voltar= só aceita caminhos internos da nossa loja (proteção contra redirecionamento externo)
+    private static string ObterDestinoSeguro(string? voltar)
+    {
+        if (string.IsNullOrWhiteSpace(voltar))
+        {
+            return "/";
+        }
+
+        var limpo = voltar.Trim();
+        if (limpo.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            || limpo.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+            || limpo.StartsWith("//"))
+        {
+            return "/";
+        }
+
+        return limpo.StartsWith('/') ? limpo : $"/{limpo}";
+    }
+}
