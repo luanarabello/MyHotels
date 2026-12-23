@@ -93,7 +93,13 @@ erDiagram
   - `Checkout.razor` (`/checkout`) com deteção de utilizador anónimo (encaminhando para `/login?voltar=checkout` sem perder o carrinho), seleção de datas Check-in/Check-out, cálculo dinâmico de noites e pagamento simulado com cartões de teste (`4242...` / `4000...`);
   - `MinhasReservas.razor` (`/minhas-reservas`) com listagem histórica, estado de pagamento, itens reservados e identificação do voucher `MYH-XXXXXX` quando expedida.
 
-*(Módulos de Catálogo no Backoffice/API e ligação final nos hospedeiros `MyHotelsWeb`/`MyHotelsMAUI` a completar na etapa seguinte.)*
+- **Menu de Navegação Partilhado (`RCLMyHotels/Shared/NavMenu.razor`):** Menu único para Web e MAUI com contador reativo do carrinho (subscrito a `ICarrinhoService.OnChange` com `IDisposable`) e controlo dinâmico de sessão (`<AuthorizeView>`).
+
+### 5.4 Aplicações Hospedeiras (`MyHotelsWeb` e `MyHotelsMAUI`)
+- **`MyHotelsWeb` (Blazor Web Interactive Server):** Implementação de `ArmazenamentoNavegador` (`ProtectedLocalStorage`), configuração de `Api:BaseUrl` em `appsettings.json`, desativação de pré-renderização (`new InteractiveServerRenderMode(prerender: false)` em `App.razor`), registo DI com ciclo de vida `AddScoped` (isolamento por utilizador), `<CascadingAuthenticationState>` + `<AuthorizeRouteView>` e descoberta de rotas da RCL (`AdditionalAssemblies` / `AddAdditionalAssemblies`).
+- **`MyHotelsMAUI` (Blazor Hybrid — Windows/Android):** Implementação de `ArmazenamentoMaui` (`SecureStorage.Default` com *fallback* para `Preferences.Default`), configuração de `HttpClient` (`ApiBaseUrl` compatível com `localhost` em Windows e Dev Tunnel em Android), registo DI em `MauiProgram.cs` (`AddSingleton`), `<CascadingAuthenticationState>` e `AdditionalAssemblies` em `Routes.razor`.
+
+*(Módulos de Catálogo da Pessoa A no Backoffice/API/RCL a integrar no merge final.)*
 
 ---
 

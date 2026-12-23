@@ -7,12 +7,14 @@
     <base href="/" />
     <link rel="stylesheet" href="_content/RCLMyHotels/bootstrap/bootstrap.min.css" />
     <link rel="stylesheet" href="_content/RCLMyHotels/app.css" />
+    <link rel="stylesheet" href="MyHotelsWeb.styles.css" />
     <link rel="icon" type="image/png" href="_content/RCLMyHotels/favicon.png" />
-    <HeadOutlet @rendermode="InteractiveServer" />
+    <HeadOutlet @rendermode="new InteractiveServerRenderMode(prerender: false)" />
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveServer" />
+    @* prerender: false é obrigatório para ProtectedLocalStorage funcionar sem erro de JS Interop *@
+    <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
     <script src="_framework/blazor.web.js"></script>
 </body>
 
