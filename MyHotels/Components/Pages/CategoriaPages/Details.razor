@@ -1,0 +1,171 @@
+@page "/categorias/details"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+@using MyHotels.Services
+
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+@inject ImagemService Imagens
+
+<PageTitle>Detalhes da Categoria — MyHotels</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold mb-0">Detalhes da Categoria</h1>
+    <a href="/categorias" class="btn btn-outline-secondary">Voltar à lista</a>
+</div>
+
+@if (categoria is null)
+{
+    <p class="text-muted"><em>A carregar detalhes...</em></p>
+}
+else
+{
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <div class="row g-4">
+                <div class="col-md-3">
+                    <img src="@Imagens.ObterUrl(categoria.Imagem)"
+                         alt="@categoria.Nome"
+                         class="img-fluid rounded border w-100 object-fit-cover"
+                         style="max-height: 180px;" />
+                </div>
+                <div class="col-md-9">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <h2 class="h4 fw-bold mb-0">@categoria.Nome</h2>
+                        <span class="badge @(categoria.CategoriaPaiId is null ? "bg-primary" : "bg-info text-dark")">
+                            @(categoria.CategoriaPaiId is null ? "Categoria Principal" : "Subcategoria")
+                        </span>
+                    </div>
+
+                    <dl class="row mb-3">
+                        <dt class="col-sm-3 text-muted">Categoria Pai</dt>
+                        <dd class="col-sm-9">
+                            @if (categoria.CategoriaPai is not null)
+                            {
+                                <a href="@($"/categorias/details?id={categoria.CategoriaPai.Id}")">@categoria.CategoriaPai.Nome</a>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Nenhuma (categoria principal)</span>
+                            }
+                        </dd>
+
+                        <dt class="col-sm-3 text-muted">Ordem</dt>
+                        <dd class="col-sm-9">@categoria.Ordem</dd>
+
+                        <dt class="col-sm-3 text-muted">Subcategorias</dt>
+                        <dd class="col-sm-9">@categoria.Subcategorias.Count</dd>
+
+                        <dt class="col-sm-3 text-muted">Alojamentos</dt>
+                        <dd class="col-sm-9">@categoria.Alojamentos.Count</dd>
+                    </dl>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="@($"/categorias/edit?id={categoria.Id}")" class="btn btn-primary">Editar</a>
+                        <a href="@($"/categorias/delete?id={categoria.Id}")" class="btn btn-outline-danger">Apagar</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold">
+                    Subcategorias (@categoria.Subcategorias.Count)
+                </div>
+                @if (!categoria.Subcategorias.Any())
+                {
+                    <div class="card-body text-muted">Não existem subcategorias associadas.</div>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var sub in categoria.Subcategorias.OrderBy(s => s.Ordem).ThenBy(s => s.Nome))
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <a href="@($"/categorias/details?id={sub.Id}")" class="text-decoration-none">@sub.Nome</a>
+                                <span class="badge bg-light text-dark border">Ordem @sub.Ordem</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold">
+                    Alojamentos nesta categoria (@categoria.Alojamentos.Count)
+                </div>
+                @if (!categoria.Alojamentos.Any())
+                {
+                    <div class="card-body text-muted">Nenhum alojamento está classificado nesta categoria.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Alojamento</th>
+                                    <th>Hotel</th>
+                                    <th>Preço Final</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var aloj in categoria.Alojamentos.OrderBy(a => a.Nome))
+                                {
+                                    <tr>
+                                        <td>@aloj.Nome</td>
+                                        <td>@(aloj.Hotel?.Nome ?? "—")</td>
+                                        <td>@aloj.PrecoFinal.ToString("C")</td>
+                                        <td>
+                                            <span class="badge @(aloj.Ativo ? "bg-success" : "bg-secondary")">
+                                                @(aloj.Ativo ? "Ativo" : "Inativo")
+                                            </span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    private Categoria? categoria;
+    private int idCarregado = -1;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == idCarregado) return;
+        idCarregado = Id;
+
+        await using var context = await DbFactory.CreateDbContextAsync();
+        categoria = await context.Categorias
+            .AsNoTracking()
+            .Include(c => c.CategoriaPai)
+            .Include(c => c.Subcategorias)
+            .Include(c => c.Alojamentos)
+                .ThenInclude(a => a.Hotel)
+            .FirstOrDefaultAsync(c => c.Id == Id);
+
+        if (categoria is null)
+        {
+            NavigationManager.NavigateTo("/categorias");
+        }
+    }
+}

@@ -1,0 +1,222 @@
+@page "/categorias"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+@using MyHotels.Services
+
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject ImagemService Imagens
+
+<PageTitle>Categorias — MyHotels</PageTitle>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Categorias e Subcategorias</h1>
+        <p class="text-muted mb-0">Classificação hierárquica dos alojamentos (suporta categorias principais e subcategorias).</p>
+    </div>
+    <a href="/categorias/create" class="btn btn-primary">+ Nova Categoria</a>
+</div>
+
+@if (!string.IsNullOrEmpty(mensagemErro))
+{
+    <div class="alert alert-danger" role="alert">@mensagemErro</div>
+}
+
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label for="filtroTexto" class="form-label small text-muted mb-1">Pesquisar por nome</label>
+                <input id="filtroTexto"
+                       type="search"
+                       class="form-control"
+                       placeholder="Ex.: Quartos, Suíte, Vista Mar..."
+                       @bind="filtroTexto"
+                       @bind:event="oninput" />
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <label for="filtroNivel" class="form-label small text-muted mb-1">Nível</label>
+                <select id="filtroNivel" class="form-select" @bind="filtroNivel">
+                    <option value="">Todas</option>
+                    <option value="principais">Apenas principais</option>
+                    <option value="subcategorias">Apenas subcategorias</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-md-2">
+                <label for="filtroPai" class="form-label small text-muted mb-1">Categoria Pai</label>
+                <select id="filtroPai" class="form-select" @bind="filtroPaiId">
+                    <option value="">Todas</option>
+                    @foreach (var pai in CategoriasPrincipais)
+                    {
+                        <option value="@pai.Categoria.Id">@pai.Categoria.Nome</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="button" class="btn btn-outline-secondary" @onclick="LimparFiltros">Limpar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (aCarregar)
+{
+    <p class="text-muted"><em>A carregar categorias...</em></p>
+}
+else if (!CategoriasFiltradas.Any())
+{
+    <div class="alert alert-info">
+        Não foram encontradas categorias com os filtros selecionados.
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 85px;">Imagem</th>
+                        <th>Nome</th>
+                        <th>Categoria Pai</th>
+                        <th class="text-center">Ordem</th>
+                        <th class="text-center">Subcategorias</th>
+                        <th class="text-center">Alojamentos</th>
+                        <th class="text-end" style="min-width: 210px;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in CategoriasFiltradas)
+                    {
+                        <tr>
+                            <td>
+                                <img src="@Imagens.ObterUrl(item.Categoria.Imagem)"
+                                     alt="@item.Categoria.Nome"
+                                     class="rounded object-fit-cover"
+                                     style="width: 64px; height: 44px;" />
+                            </td>
+                            <td>
+                                @if (item.Categoria.CategoriaPaiId is null)
+                                {
+                                    <span class="fw-semibold">@item.Categoria.Nome</span>
+                                    <span class="badge bg-primary-subtle text-primary ms-2">Principal</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted me-1">↳</span>
+                                    <span class="fw-medium">@item.Categoria.Nome</span>
+                                }
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.NomeCategoriaPai))
+                                {
+                                    <span class="badge bg-light text-dark border">@item.NomeCategoriaPai</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">—</span>
+                                }
+                            </td>
+                            <td class="text-center">@item.Categoria.Ordem</td>
+                            <td class="text-center">
+                                <span class="badge bg-secondary-subtle text-dark">@item.TotalSubcategorias</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-info-subtle text-dark">@item.TotalAlojamentos</span>
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a href="@($"/categorias/details?id={item.Categoria.Id}")" class="btn btn-outline-secondary">Detalhes</a>
+                                    <a href="@($"/categorias/edit?id={item.Categoria.Id}")" class="btn btn-outline-primary">Editar</a>
+                                    <a href="@($"/categorias/delete?id={item.Categoria.Id}")" class="btn btn-outline-danger">Apagar</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    private sealed class CategoriaResumo
+    {
+        public required Categoria Categoria { get; init; }
+        public string? NomeCategoriaPai { get; init; }
+        public int TotalSubcategorias { get; init; }
+        public int TotalAlojamentos { get; init; }
+    }
+
+    private List<CategoriaResumo> categorias = [];
+    private bool aCarregar = true;
+    private string? mensagemErro;
+
+    private string filtroTexto = string.Empty;
+    private string filtroNivel = string.Empty;
+    private string filtroPaiId = string.Empty;
+
+    private IEnumerable<CategoriaResumo> CategoriasPrincipais =>
+        categorias.Where(c => c.Categoria.CategoriaPaiId is null).OrderBy(c => c.Categoria.Ordem).ThenBy(c => c.Categoria.Nome);
+
+    private IEnumerable<CategoriaResumo> CategoriasFiltradas => categorias.Where(c =>
+        (string.IsNullOrWhiteSpace(filtroTexto) ||
+         c.Categoria.Nome.Contains(filtroTexto, StringComparison.OrdinalIgnoreCase) ||
+         (c.NomeCategoriaPai?.Contains(filtroTexto, StringComparison.OrdinalIgnoreCase) ?? false)) &&
+        (filtroNivel switch
+        {
+            "principais" => c.Categoria.CategoriaPaiId is null,
+            "subcategorias" => c.Categoria.CategoriaPaiId is not null,
+            _ => true
+        }) &&
+        (string.IsNullOrEmpty(filtroPaiId) ||
+         (int.TryParse(filtroPaiId, out var paiId) && (c.Categoria.CategoriaPaiId == paiId || c.Categoria.Id == paiId))));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarCategoriasAsync();
+    }
+
+    private async Task CarregarCategoriasAsync()
+    {
+        aCarregar = true;
+        mensagemErro = null;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            categorias = await context.Categorias
+                .AsNoTracking()
+                .OrderBy(c => c.CategoriaPaiId != null)
+                .ThenBy(c => c.CategoriaPai != null ? c.CategoriaPai.Ordem : c.Ordem)
+                .ThenBy(c => c.Ordem)
+                .ThenBy(c => c.Nome)
+                .Select(c => new CategoriaResumo
+                {
+                    Categoria = c,
+                    NomeCategoriaPai = c.CategoriaPai != null ? c.CategoriaPai.Nome : null,
+                    TotalSubcategorias = c.Subcategorias.Count,
+                    TotalAlojamentos = c.Alojamentos.Count
+                })
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            mensagemErro = $"Não foi possível carregar as categorias: {ex.Message}";
+        }
+        finally
+        {
+            aCarregar = false;
+        }
+    }
+
+    private void LimparFiltros()
+    {
+        filtroTexto = string.Empty;
+        filtroNivel = string.Empty;
+        filtroPaiId = string.Empty;
+    }
+}

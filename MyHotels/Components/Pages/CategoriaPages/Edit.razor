@@ -1,0 +1,292 @@
+@page "/categorias/edit"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+@using MyHotels.Services
+
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+@inject ImagemService Imagens
+
+<PageTitle>Editar Categoria — MyHotels</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Editar Categoria</h1>
+        <p class="text-muted mb-0">Altere o nome, ordem, hierarquia ou imagem da categoria.</p>
+    </div>
+    <a href="/categorias" class="btn btn-outline-secondary">Voltar à lista</a>
+</div>
+
+@if (Categoria is null)
+{
+    <p class="text-muted"><em>A carregar categoria...</em></p>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <EditForm Model="Categoria" OnValidSubmit="AtualizarCategoriaAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="text-danger mb-3" role="alert" />
+
+                @if (!string.IsNullOrEmpty(erro))
+                {
+                    <div class="alert alert-danger" role="alert">@erro</div>
+                }
+
+                <fieldset disabled="@aGuardar">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="nome" class="form-label">Nome <span class="text-danger">*</span></label>
+                            <InputText id="nome" @bind-Value="Categoria.Nome" class="form-control" />
+                            <ValidationMessage For="() => Categoria.Nome" class="text-danger small" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="ordem" class="form-label">Ordem de apresentação</label>
+                            <InputNumber id="ordem" @bind-Value="Categoria.Ordem" class="form-control" />
+                            <ValidationMessage For="() => Categoria.Ordem" class="text-danger small" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="categoriaPai" class="form-label">Categoria Pai (opcional)</label>
+                            <InputSelect id="categoriaPai" @bind-Value="Categoria.CategoriaPaiId" class="form-select">
+                                <option value="">— Nenhuma (Principal) —</option>
+                                @foreach (var cat in categoriasPaiValidas)
+                                {
+                                    <option value="@cat.Id">
+                                        @(cat.CategoriaPai is not null ? $"{cat.CategoriaPai.Nome} > {cat.Nome}" : cat.Nome)
+                                    </option>
+                                }
+                            </InputSelect>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="imagem" class="form-label">Substituir imagem</label>
+                            <InputFile id="imagem"
+                                       OnChange="AoSelecionarFicheiroAsync"
+                                       class="form-control"
+                                       accept=".jpg,.jpeg,.png,.gif,.webp" />
+                            <div class="form-text">Opcional. Formatos JPG, PNG, GIF ou WEBP até 2 MB.</div>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(previewUrl))
+                        {
+                            <div class="col-12">
+                                <div class="small text-muted mb-1">Nova imagem selecionada (@ficheiroSelecionado?.Name):</div>
+                                <img src="@previewUrl" alt="Pré-visualização" class="rounded border object-fit-cover" style="max-width: 220px; max-height: 140px;" />
+                            </div>
+                        }
+                        else if (!string.IsNullOrEmpty(Categoria.Imagem))
+                        {
+                            <div class="col-12">
+                                <div class="small text-muted mb-1">Imagem atual:</div>
+                                <img src="@Imagens.ObterUrl(Categoria.Imagem)" alt="@Categoria.Nome" class="rounded border object-fit-cover mb-2" style="max-width: 220px; max-height: 140px;" />
+                                <div class="form-check">
+                                    <input id="removerImagem" type="checkbox" class="form-check-input" @bind="removerImagem" />
+                                    <label for="removerImagem" class="form-check-label">Remover a imagem atual</label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            @(aGuardar ? "A guardar..." : "Guardar Alterações")
+                        </button>
+                        <a href="/categorias" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </fieldset>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    private const string PastaImagens = "img/";
+
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    private Categoria? Categoria { get; set; }
+    private List<Categoria> categoriasPaiValidas = [];
+
+    private IBrowserFile? ficheiroSelecionado;
+    private string? previewUrl;
+    private bool removerImagem;
+    private string? erro;
+    private bool aGuardar;
+    private int idCarregado = -1;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == idCarregado) return;
+        idCarregado = Id;
+
+        ficheiroSelecionado = null;
+        previewUrl = null;
+        removerImagem = false;
+        erro = null;
+
+        await using var context = await DbFactory.CreateDbContextAsync();
+        var todas = await context.Categorias
+            .AsNoTracking()
+            .Include(c => c.CategoriaPai)
+            .OrderBy(c => c.CategoriaPaiId != null)
+            .ThenBy(c => c.Ordem)
+            .ThenBy(c => c.Nome)
+            .ToListAsync();
+
+        Categoria = todas.FirstOrDefault(c => c.Id == Id);
+        if (Categoria is null)
+        {
+            NavigationManager.NavigateTo("/categorias");
+            return;
+        }
+
+        // Exclui a própria categoria e quaisquer descendentes para impedir ciclos na hierarquia
+        var idsProibidos = ObterIdsDescendentes(Id, todas);
+        idsProibidos.Add(Id);
+
+        categoriasPaiValidas = todas.Where(c => !idsProibidos.Contains(c.Id)).ToList();
+    }
+
+    private static HashSet<int> ObterIdsDescendentes(int categoriaId, List<Categoria> todas)
+    {
+        var resultado = new HashSet<int>();
+        var fila = new Queue<int>();
+        fila.Enqueue(categoriaId);
+
+        while (fila.Count > 0)
+        {
+            var atual = fila.Dequeue();
+            foreach (var filha in todas.Where(c => c.CategoriaPaiId == atual))
+            {
+                if (resultado.Add(filha.Id))
+                {
+                    fila.Enqueue(filha.Id);
+                }
+            }
+        }
+
+        return resultado;
+    }
+
+    private async Task AoSelecionarFicheiroAsync(InputFileChangeEventArgs e)
+    {
+        erro = null;
+        previewUrl = null;
+        ficheiroSelecionado = e.File;
+
+        if (ficheiroSelecionado.Size > ImagemService.TamanhoMaximo)
+        {
+            erro = "A imagem não pode ultrapassar 2 MB.";
+            ficheiroSelecionado = null;
+            return;
+        }
+
+        try
+        {
+            var imagemReduzida = await ficheiroSelecionado.RequestImageFileAsync(ficheiroSelecionado.ContentType, 440, 260);
+            await using var stream = imagemReduzida.OpenReadStream(ImagemService.TamanhoMaximo);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            previewUrl = $"data:{imagemReduzida.ContentType};base64,{Convert.ToBase64String(ms.ToArray())}";
+        }
+        catch
+        {
+            previewUrl = null;
+        }
+    }
+
+    private async Task AtualizarCategoriaAsync()
+    {
+        if (Categoria is null) return;
+
+        erro = null;
+        aGuardar = true;
+        string? novaImagem = null;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+
+            // Validação definitiva no servidor contra auto-referência ou ciclos
+            if (Categoria.CategoriaPaiId is int novoPaiId)
+            {
+                var todas = await context.Categorias.AsNoTracking().ToListAsync();
+                var descendentes = ObterIdsDescendentes(Categoria.Id, todas);
+                if (novoPaiId == Categoria.Id || descendentes.Contains(novoPaiId))
+                {
+                    erro = "Não é possível definir a própria categoria ou uma das suas subcategorias como categoria pai.";
+                    return;
+                }
+            }
+
+            if (ficheiroSelecionado is not null)
+            {
+                var resultado = await Imagens.GuardarAsync(ficheiroSelecionado);
+                if (!resultado.Ok)
+                {
+                    erro = resultado.Erro;
+                    return;
+                }
+
+                novaImagem = PastaImagens + resultado.Nome;
+            }
+
+            var categoriaDb = await context.Categorias.FindAsync(Categoria.Id);
+            if (categoriaDb is null)
+            {
+                Imagens.Apagar(novaImagem);
+                NavigationManager.NavigateTo("/categorias");
+                return;
+            }
+
+            categoriaDb.Nome = Categoria.Nome;
+            categoriaDb.Ordem = Categoria.Ordem;
+            categoriaDb.CategoriaPaiId = Categoria.CategoriaPaiId;
+
+            var imagemAntiga = categoriaDb.Imagem;
+            string? imagemParaApagar = null;
+
+            if (novaImagem is not null)
+            {
+                categoriaDb.Imagem = novaImagem;
+                imagemParaApagar = imagemAntiga;
+            }
+            else if (removerImagem)
+            {
+                categoriaDb.Imagem = null;
+                imagemParaApagar = imagemAntiga;
+            }
+
+            try
+            {
+                await context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                Imagens.Apagar(novaImagem);
+                erro = "Não foi possível guardar as alterações. Tente novamente.";
+                return;
+            }
+
+            Imagens.Apagar(imagemParaApagar);
+            NavigationManager.NavigateTo("/categorias");
+        }
+        catch (IOException)
+        {
+            Imagens.Apagar(novaImagem);
+            erro = "Não foi possível guardar a nova imagem. Tente novamente.";
+        }
+        finally
+        {
+            aGuardar = false;
+        }
+    }
+}
