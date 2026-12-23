@@ -1,0 +1,140 @@
+@page "/hoteis/details"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+@using MyHotels.Services
+
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+@inject ImagemService Imagens
+
+<PageTitle>Detalhes do Hotel — MyHotels</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold mb-0">Detalhes do Hotel</h1>
+    <a href="/hoteis" class="btn btn-outline-secondary">Voltar à lista</a>
+</div>
+
+@if (hotel is null)
+{
+    <p class="text-muted"><em>A carregar detalhes...</em></p>
+}
+else
+{
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <img src="@Imagens.ObterUrl(hotel.Imagem)"
+                         alt="@hotel.Nome"
+                         class="img-fluid rounded border w-100 object-fit-cover"
+                         style="max-height: 240px;" />
+                </div>
+                <div class="col-md-8">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <h2 class="h4 fw-bold mb-0">@hotel.Nome</h2>
+                        <span class="badge @(hotel.Ativo ? "bg-success" : "bg-secondary")">
+                            @(hotel.Ativo ? "Ativo" : "Inativo")
+                        </span>
+                    </div>
+
+                    <p class="mb-3">
+                        <span class="badge bg-primary-subtle text-primary me-2">@hotel.Tipo</span>
+                        <span class="text-warning me-2">@(new string('★', hotel.Estrelas))</span>
+                        <span class="text-muted">@hotel.Localizacao</span>
+                    </p>
+
+                    <dl class="row mb-3">
+                        <dt class="col-sm-3 text-muted">Descrição</dt>
+                        <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(hotel.Descricao) ? "Sem descrição." : hotel.Descricao)</dd>
+
+                        <dt class="col-sm-3 text-muted">Alojamentos</dt>
+                        <dd class="col-sm-9">@hotel.Alojamentos.Count</dd>
+
+                        <dt class="col-sm-3 text-muted">Reservas</dt>
+                        <dd class="col-sm-9">@totalReservas</dd>
+                    </dl>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="@($"/hoteis/edit?id={hotel.Id}")" class="btn btn-primary">Editar</a>
+                        <a href="@($"/hoteis/delete?id={hotel.Id}")" class="btn btn-outline-danger">Apagar</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white fw-semibold">
+            Alojamentos associados (@hotel.Alojamentos.Count)
+        </div>
+        @if (!hotel.Alojamentos.Any())
+        {
+            <div class="card-body text-muted">Este hotel ainda não tem alojamentos registados.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Nome</th>
+                            <th>Capacidade</th>
+                            <th>Preço Final</th>
+                            <th>Stock</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var aloj in hotel.Alojamentos.OrderBy(a => a.Nome))
+                        {
+                            <tr>
+                                <td>@aloj.Nome</td>
+                                <td>@aloj.CapacidadePessoas pessoa(s)</td>
+                                <td>@aloj.PrecoFinal.ToString("C")</td>
+                                <td>@aloj.Stock</td>
+                                <td>
+                                    <span class="badge @(aloj.Ativo ? "bg-success" : "bg-secondary")">
+                                        @(aloj.Ativo ? "Ativo" : "Inativo")
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    private Hotel? hotel;
+    private int totalReservas;
+    private int idCarregado = -1;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == idCarregado) return;
+        idCarregado = Id;
+
+        await using var context = await DbFactory.CreateDbContextAsync();
+        hotel = await context.Hoteis
+            .AsNoTracking()
+            .Include(h => h.Alojamentos)
+            .FirstOrDefaultAsync(h => h.Id == Id);
+
+        if (hotel is null)
+        {
+            NavigationManager.NavigateTo("/hoteis");
+            return;
+        }
+
+        totalReservas = await context.Reservas.CountAsync(r => r.HotelId == Id);
+    }
+}

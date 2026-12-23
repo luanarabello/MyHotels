@@ -1,0 +1,262 @@
+@page "/hoteis"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+@using MyHotels.Services
+
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject ImagemService Imagens
+
+<PageTitle>Hotéis e Aparthoteis — MyHotels</PageTitle>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Hotéis e Aparthoteis</h1>
+        <p class="text-muted mb-0">Gestão das unidades hoteleiras da cadeia MyHotels.</p>
+    </div>
+    <a href="/hoteis/create" class="btn btn-primary">+ Novo Hotel</a>
+</div>
+
+@if (!string.IsNullOrEmpty(mensagemSucesso))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @mensagemSucesso
+        <button type="button" class="btn-close" @onclick="() => mensagemSucesso = null" aria-label="Fechar"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(mensagemErro))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @mensagemErro
+        <button type="button" class="btn-close" @onclick="() => mensagemErro = null" aria-label="Fechar"></button>
+    </div>
+}
+
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label for="filtroTexto" class="form-label small text-muted mb-1">Pesquisar por nome ou localização</label>
+                <input id="filtroTexto"
+                       type="search"
+                       class="form-control"
+                       placeholder="Ex.: Lisboa, Atlântico..."
+                       @bind="filtroTexto"
+                       @bind:event="oninput" />
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <label for="filtroTipo" class="form-label small text-muted mb-1">Tipo</label>
+                <select id="filtroTipo" class="form-select" @bind="filtroTipo">
+                    <option value="">Todos</option>
+                    <option value="Hotel">Hotel</option>
+                    <option value="Aparthotel">Aparthotel</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-md-2">
+                <label for="filtroEstado" class="form-label small text-muted mb-1">Estado</label>
+                <select id="filtroEstado" class="form-select" @bind="filtroEstado">
+                    <option value="">Todos</option>
+                    <option value="ativos">Ativos</option>
+                    <option value="inativos">Inativos</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="button" class="btn btn-outline-secondary" @onclick="LimparFiltros">Limpar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (aCarregar)
+{
+    <p class="text-muted"><em>A carregar hotéis...</em></p>
+}
+else if (!HoteisFiltrados.Any())
+{
+    <div class="alert alert-info">
+        Não foram encontrados hotéis ou aparthoteis com os filtros selecionados.
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 90px;">Imagem</th>
+                        <th>Nome</th>
+                        <th>Tipo</th>
+                        <th>Estrelas</th>
+                        <th>Localização</th>
+                        <th class="text-center">Alojamentos</th>
+                        <th class="text-center">Reservas</th>
+                        <th>Estado</th>
+                        <th class="text-end" style="min-width: 260px;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in HoteisFiltrados)
+                    {
+                        <tr class="@(item.Hotel.Ativo ? "" : "table-secondary text-muted")">
+                            <td>
+                                <img src="@Imagens.ObterUrl(item.Hotel.Imagem)"
+                                     alt="@item.Hotel.Nome"
+                                     class="rounded object-fit-cover"
+                                     style="width: 72px; height: 48px;" />
+                            </td>
+                            <td class="fw-semibold">@item.Hotel.Nome</td>
+                            <td>@item.Hotel.Tipo</td>
+                            <td>
+                                <span class="text-warning" title="@item.Hotel.Estrelas estrela(s)">@(new string('★', item.Hotel.Estrelas))</span>
+                                <span class="small text-muted">(@item.Hotel.Estrelas)</span>
+                            </td>
+                            <td>@item.Hotel.Localizacao</td>
+                            <td class="text-center">
+                                <span class="badge bg-secondary-subtle text-dark">@item.TotalAlojamentos</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-info-subtle text-dark">@item.TotalReservas</span>
+                            </td>
+                            <td>
+                                @if (item.Hotel.Ativo)
+                                {
+                                    <span class="badge bg-success">Ativo</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Inativo</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a href="@($"/hoteis/details?id={item.Hotel.Id}")" class="btn btn-outline-secondary">Detalhes</a>
+                                    <a href="@($"/hoteis/edit?id={item.Hotel.Id}")" class="btn btn-outline-primary">Editar</a>
+                                    <button type="button"
+                                            class="btn @(item.Hotel.Ativo ? "btn-outline-warning" : "btn-outline-success")"
+                                            disabled="@(aAlterarId == item.Hotel.Id)"
+                                            @onclick="() => AlternarEstadoAsync(item)">
+                                        @(item.Hotel.Ativo ? "Inativar" : "Ativar")
+                                    </button>
+                                    <a href="@($"/hoteis/delete?id={item.Hotel.Id}")" class="btn btn-outline-danger">Apagar</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    private sealed class HotelResumo
+    {
+        public required Hotel Hotel { get; init; }
+        public int TotalAlojamentos { get; init; }
+        public int TotalReservas { get; init; }
+    }
+
+    private List<HotelResumo> hoteis = [];
+    private bool aCarregar = true;
+    private int? aAlterarId;
+
+    private string filtroTexto = string.Empty;
+    private string filtroTipo = string.Empty;
+    private string filtroEstado = string.Empty;
+
+    private string? mensagemSucesso;
+    private string? mensagemErro;
+
+    private IEnumerable<HotelResumo> HoteisFiltrados => hoteis.Where(h =>
+        (string.IsNullOrWhiteSpace(filtroTexto) ||
+         h.Hotel.Nome.Contains(filtroTexto, StringComparison.OrdinalIgnoreCase) ||
+         h.Hotel.Localizacao.Contains(filtroTexto, StringComparison.OrdinalIgnoreCase)) &&
+        (string.IsNullOrEmpty(filtroTipo) || h.Hotel.Tipo == filtroTipo) &&
+        (filtroEstado switch
+        {
+            "ativos" => h.Hotel.Ativo,
+            "inativos" => !h.Hotel.Ativo,
+            _ => true
+        }));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarHoteisAsync();
+    }
+
+    private async Task CarregarHoteisAsync()
+    {
+        aCarregar = true;
+        mensagemErro = null;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            hoteis = await context.Hoteis
+                .AsNoTracking()
+                .OrderBy(h => h.Nome)
+                .Select(h => new HotelResumo
+                {
+                    Hotel = h,
+                    TotalAlojamentos = h.Alojamentos.Count,
+                    TotalReservas = h.Reservas.Count
+                })
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            mensagemErro = $"Não foi possível carregar a lista de hotéis: {ex.Message}";
+        }
+        finally
+        {
+            aCarregar = false;
+        }
+    }
+
+    private async Task AlternarEstadoAsync(HotelResumo item)
+    {
+        mensagemSucesso = null;
+        mensagemErro = null;
+        aAlterarId = item.Hotel.Id;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var hotel = await context.Hoteis.FindAsync(item.Hotel.Id);
+            if (hotel is null)
+            {
+                mensagemErro = "O hotel selecionado já não existe.";
+                await CarregarHoteisAsync();
+                return;
+            }
+
+            hotel.Ativo = !hotel.Ativo;
+            await context.SaveChangesAsync();
+
+            item.Hotel.Ativo = hotel.Ativo;
+            mensagemSucesso = hotel.Ativo
+                ? $"O hotel \"{hotel.Nome}\" foi ativado."
+                : $"O hotel \"{hotel.Nome}\" foi inativado.";
+        }
+        catch (DbUpdateException)
+        {
+            mensagemErro = "Não foi possível atualizar o estado do hotel. Tente novamente.";
+        }
+        finally
+        {
+            aAlterarId = null;
+        }
+    }
+
+    private void LimparFiltros()
+    {
+        filtroTexto = string.Empty;
+        filtroTipo = string.Empty;
+        filtroEstado = string.Empty;
+    }
+}

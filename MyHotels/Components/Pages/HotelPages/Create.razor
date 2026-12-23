@@ -1,0 +1,197 @@
+@page "/hoteis/create"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+@using MyHotels.Services
+
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+@inject ImagemService Imagens
+
+<PageTitle>Novo Hotel — MyHotels</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Criar Hotel / Aparthotel</h1>
+        <p class="text-muted mb-0">Adicione uma nova unidade hoteleira ao catálogo.</p>
+    </div>
+    <a href="/hoteis" class="btn btn-outline-secondary">Voltar à lista</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <EditForm Model="Hotel" OnValidSubmit="CriarHotelAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger mb-3" role="alert" />
+
+            @if (!string.IsNullOrEmpty(erro))
+            {
+                <div class="alert alert-danger" role="alert">@erro</div>
+            }
+
+            <fieldset disabled="@aGuardar">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="nome" class="form-label">Nome <span class="text-danger">*</span></label>
+                        <InputText id="nome" @bind-Value="Hotel.Nome" class="form-control" placeholder="Ex.: MyHotels Atlântico" />
+                        <ValidationMessage For="() => Hotel.Nome" class="text-danger small" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="tipo" class="form-label">Tipo <span class="text-danger">*</span></label>
+                        <InputSelect id="tipo" @bind-Value="Hotel.Tipo" class="form-select">
+                            <option value="Hotel">Hotel</option>
+                            <option value="Aparthotel">Aparthotel</option>
+                        </InputSelect>
+                        <ValidationMessage For="() => Hotel.Tipo" class="text-danger small" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="estrelas" class="form-label">Estrelas <span class="text-danger">*</span></label>
+                        <InputSelect id="estrelas" @bind-Value="Hotel.Estrelas" class="form-select">
+                            @for (var i = 1; i <= 5; i++)
+                            {
+                                <option value="@i">@i @(i == 1 ? "estrela" : "estrelas")</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="() => Hotel.Estrelas" class="text-danger small" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="localizacao" class="form-label">Localização <span class="text-danger">*</span></label>
+                        <InputText id="localizacao" @bind-Value="Hotel.Localizacao" class="form-control" placeholder="Ex.: Lisboa, Porto, Algarve..." />
+                        <ValidationMessage For="() => Hotel.Localizacao" class="text-danger small" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="imagem" class="form-label">Imagem</label>
+                        <InputFile id="imagem"
+                                   OnChange="AoSelecionarFicheiroAsync"
+                                   class="form-control"
+                                   accept=".jpg,.jpeg,.png,.gif,.webp" />
+                        <div class="form-text">Formatos JPG, PNG, GIF ou WEBP até 2 MB.</div>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(previewUrl))
+                    {
+                        <div class="col-12">
+                            <div class="small text-muted mb-1">Pré-visualização (@ficheiroSelecionado?.Name):</div>
+                            <img src="@previewUrl" alt="Pré-visualização" class="rounded border object-fit-cover" style="max-width: 240px; max-height: 150px;" />
+                        </div>
+                    }
+
+                    <div class="col-12">
+                        <label for="descricao" class="form-label">Descrição</label>
+                        <InputTextArea id="descricao" @bind-Value="Hotel.Descricao" class="form-control" rows="3" placeholder="Breve descrição da unidade hoteleira..." />
+                        <ValidationMessage For="() => Hotel.Descricao" class="text-danger small" />
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <InputCheckbox id="ativo" @bind-Value="Hotel.Ativo" class="form-check-input" />
+                            <label for="ativo" class="form-check-label">Hotel ativo (visível no catálogo)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        @(aGuardar ? "A guardar..." : "Criar Hotel")
+                    </button>
+                    <a href="/hoteis" class="btn btn-outline-secondary">Cancelar</a>
+                </div>
+            </fieldset>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private const string PastaImagens = "img/";
+
+    private Hotel Hotel { get; set; } = new() { Tipo = "Hotel", Estrelas = 4, Ativo = true };
+
+    private IBrowserFile? ficheiroSelecionado;
+    private string? previewUrl;
+    private string? erro;
+    private bool aGuardar;
+
+    private async Task AoSelecionarFicheiroAsync(InputFileChangeEventArgs e)
+    {
+        erro = null;
+        previewUrl = null;
+        ficheiroSelecionado = e.File;
+
+        if (ficheiroSelecionado.Size > ImagemService.TamanhoMaximo)
+        {
+            erro = "A imagem não pode ultrapassar 2 MB.";
+            ficheiroSelecionado = null;
+            return;
+        }
+
+        try
+        {
+            var imagemReduzida = await ficheiroSelecionado.RequestImageFileAsync(ficheiroSelecionado.ContentType, 480, 300);
+            await using var stream = imagemReduzida.OpenReadStream(ImagemService.TamanhoMaximo);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            previewUrl = $"data:{imagemReduzida.ContentType};base64,{Convert.ToBase64String(ms.ToArray())}";
+        }
+        catch
+        {
+            // Se o browser/formato não suportar pré-visualização redimensionada, o upload continua a funcionar normalmente.
+            previewUrl = null;
+        }
+    }
+
+    private async Task CriarHotelAsync()
+    {
+        erro = null;
+        aGuardar = true;
+        string? novaImagem = null;
+
+        try
+        {
+            if (ficheiroSelecionado is not null)
+            {
+                var resultado = await Imagens.GuardarAsync(ficheiroSelecionado);
+                if (!resultado.Ok)
+                {
+                    erro = resultado.Erro;
+                    return;
+                }
+
+                novaImagem = PastaImagens + resultado.Nome;
+                Hotel.Imagem = novaImagem;
+            }
+
+            await using var context = await DbFactory.CreateDbContextAsync();
+            context.Hoteis.Add(Hotel);
+
+            try
+            {
+                await context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                Imagens.Apagar(novaImagem);
+                Hotel.Imagem = null;
+                erro = "Não foi possível guardar o hotel. Verifique os dados e tente novamente.";
+                return;
+            }
+
+            NavigationManager.NavigateTo("/hoteis");
+        }
+        catch (IOException)
+        {
+            Imagens.Apagar(novaImagem);
+            erro = "Não foi possível guardar a imagem selecionada. Tente novamente.";
+        }
+        finally
+        {
+            aGuardar = false;
+        }
+    }
+}
