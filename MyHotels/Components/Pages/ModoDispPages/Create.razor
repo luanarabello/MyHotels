@@ -1,0 +1,99 @@
+@page "/modos-disponibilizacao/create"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Novo Modo de Disponibilização — MyHotels</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Criar Modo de Disponibilização</h1>
+        <p class="text-muted mb-0">Crie uma nova modalidade para os alojamentos do catálogo.</p>
+    </div>
+    <a href="/modos-disponibilizacao" class="btn btn-outline-secondary">Voltar à lista</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <EditForm Model="Modo" OnValidSubmit="CriarModoAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger mb-3" role="alert" />
+
+            @if (!string.IsNullOrEmpty(erro))
+            {
+                <div class="alert alert-danger" role="alert">@erro</div>
+            }
+
+            <fieldset disabled="@aGuardar">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label for="nome" class="form-label">Nome <span class="text-danger">*</span></label>
+                        <InputText id="nome" @bind-Value="Modo.Nome" class="form-control" placeholder="Ex.: Por Noite (Meia Pensão), Apenas Listagem..." />
+                        <ValidationMessage For="() => Modo.Nome" class="text-danger small" />
+                    </div>
+
+                    <div class="col-12">
+                        <label for="detalhe" class="form-label">Detalhe</label>
+                        <InputTextArea id="detalhe" @bind-Value="Modo.Detalhe" class="form-control" rows="3" placeholder="Descrição das condições desta modalidade..." />
+                        <ValidationMessage For="() => Modo.Detalhe" class="text-danger small" />
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <InputCheckbox id="paraReserva" @bind-Value="Modo.ParaReserva" class="form-check-input" />
+                            <label for="paraReserva" class="form-check-label fw-medium">
+                                Disponível para reserva (venda online)
+                            </label>
+                        </div>
+                        <div class="form-text">
+                            Se ativado, os alojamentos com este modo podem ser adicionados ao carrinho e reservados.
+                            Se desativado, o alojamento aparece apenas em listagem de consulta.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        @(aGuardar ? "A guardar..." : "Criar Modo")
+                    </button>
+                    <a href="/modos-disponibilizacao" class="btn btn-outline-secondary">Cancelar</a>
+                </div>
+            </fieldset>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private ModoDisponibilizacao Modo { get; set; } = new() { ParaReserva = true };
+    private string? erro;
+    private bool aGuardar;
+
+    private async Task CriarModoAsync()
+    {
+        erro = null;
+        aGuardar = true;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            context.ModosDisponibilizacao.Add(Modo);
+            await context.SaveChangesAsync();
+
+            NavigationManager.NavigateTo("/modos-disponibilizacao");
+        }
+        catch (DbUpdateException)
+        {
+            erro = "Não foi possível guardar o modo de disponibilização. Verifique os dados e tente novamente.";
+        }
+        finally
+        {
+            aGuardar = false;
+        }
+    }
+}

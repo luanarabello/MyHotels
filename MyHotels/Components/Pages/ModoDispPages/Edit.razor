@@ -1,0 +1,137 @@
+@page "/modos-disponibilizacao/edit"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Editar Modo de Disponibilização — MyHotels</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Editar Modo de Disponibilização</h1>
+        <p class="text-muted mb-0">Atualize o nome, descrição ou permissão de reserva.</p>
+    </div>
+    <a href="/modos-disponibilizacao" class="btn btn-outline-secondary">Voltar à lista</a>
+</div>
+
+@if (Modo is null)
+{
+    <p class="text-muted"><em>A carregar modo de disponibilização...</em></p>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <EditForm Model="Modo" OnValidSubmit="AtualizarModoAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="text-danger mb-3" role="alert" />
+
+                @if (!string.IsNullOrEmpty(erro))
+                {
+                    <div class="alert alert-danger" role="alert">@erro</div>
+                }
+
+                <fieldset disabled="@aGuardar">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label for="nome" class="form-label">Nome <span class="text-danger">*</span></label>
+                            <InputText id="nome" @bind-Value="Modo.Nome" class="form-control" />
+                            <ValidationMessage For="() => Modo.Nome" class="text-danger small" />
+                        </div>
+
+                        <div class="col-12">
+                            <label for="detalhe" class="form-label">Detalhe</label>
+                            <InputTextArea id="detalhe" @bind-Value="Modo.Detalhe" class="form-control" rows="3" />
+                            <ValidationMessage For="() => Modo.Detalhe" class="text-danger small" />
+                        </div>
+
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <InputCheckbox id="paraReserva" @bind-Value="Modo.ParaReserva" class="form-check-input" />
+                                <label for="paraReserva" class="form-check-label fw-medium">
+                                    Disponível para reserva (venda online)
+                                </label>
+                            </div>
+                            <div class="form-text">
+                                Desative esta opção para converter esta modalidade em <strong>Apenas Listagem</strong> (sem reserva).
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            @(aGuardar ? "A guardar..." : "Guardar Alterações")
+                        </button>
+                        <a href="/modos-disponibilizacao" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </fieldset>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    private ModoDisponibilizacao? Modo { get; set; }
+    private string? erro;
+    private bool aGuardar;
+    private int idCarregado = -1;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == idCarregado) return;
+        idCarregado = Id;
+        erro = null;
+
+        await using var context = await DbFactory.CreateDbContextAsync();
+        Modo = await context.ModosDisponibilizacao
+            .AsNoTracking()
+            .FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (Modo is null)
+        {
+            NavigationManager.NavigateTo("/modos-disponibilizacao");
+        }
+    }
+
+    private async Task AtualizarModoAsync()
+    {
+        if (Modo is null) return;
+
+        erro = null;
+        aGuardar = true;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var modoDb = await context.ModosDisponibilizacao.FindAsync(Modo.Id);
+            if (modoDb is null)
+            {
+                NavigationManager.NavigateTo("/modos-disponibilizacao");
+                return;
+            }
+
+            modoDb.Nome = Modo.Nome;
+            modoDb.Detalhe = Modo.Detalhe;
+            modoDb.ParaReserva = Modo.ParaReserva;
+
+            await context.SaveChangesAsync();
+            NavigationManager.NavigateTo("/modos-disponibilizacao");
+        }
+        catch (DbUpdateException)
+        {
+            erro = "Não foi possível guardar as alterações. Tente novamente.";
+        }
+        finally
+        {
+            aGuardar = false;
+        }
+    }
+}

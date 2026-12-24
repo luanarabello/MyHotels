@@ -1,0 +1,119 @@
+@page "/modos-disponibilizacao/details"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Detalhes do Modo de Disponibilização — MyHotels</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold mb-0">Detalhes do Modo de Disponibilização</h1>
+    <a href="/modos-disponibilizacao" class="btn btn-outline-secondary">Voltar à lista</a>
+</div>
+
+@if (modo is null)
+{
+    <p class="text-muted"><em>A carregar detalhes...</em></p>
+}
+else
+{
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <h2 class="h4 fw-bold mb-0">@modo.Nome</h2>
+                <span class="badge @(modo.ParaReserva ? "bg-success" : "bg-secondary")">
+                    @(modo.ParaReserva ? "Para Reserva" : "Apenas Listagem")
+                </span>
+            </div>
+
+            <dl class="row mb-3">
+                <dt class="col-sm-3 text-muted">Detalhe</dt>
+                <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(modo.Detalhe) ? "Sem detalhe adicional." : modo.Detalhe)</dd>
+
+                <dt class="col-sm-3 text-muted">Permite Reserva</dt>
+                <dd class="col-sm-9">@(modo.ParaReserva ? "Sim (alojamento pode ser reservado)" : "Não (apenas apresentação no catálogo)")</dd>
+
+                <dt class="col-sm-3 text-muted">Alojamentos Associados</dt>
+                <dd class="col-sm-9">@modo.Alojamentos.Count</dd>
+            </dl>
+
+            <div class="d-flex flex-wrap gap-2">
+                <a href="@($"/modos-disponibilizacao/edit?id={modo.Id}")" class="btn btn-primary">Editar</a>
+                <a href="@($"/modos-disponibilizacao/delete?id={modo.Id}")" class="btn btn-outline-danger">Apagar</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white fw-semibold">
+            Alojamentos com este modo (@modo.Alojamentos.Count)
+        </div>
+        @if (!modo.Alojamentos.Any())
+        {
+            <div class="card-body text-muted">Nenhum alojamento utiliza este modo de disponibilização.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Alojamento</th>
+                            <th>Hotel</th>
+                            <th>Preço Final</th>
+                            <th>Stock</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var aloj in modo.Alojamentos.OrderBy(a => a.Nome))
+                        {
+                            <tr>
+                                <td>@aloj.Nome</td>
+                                <td>@(aloj.Hotel?.Nome ?? "—")</td>
+                                <td>@aloj.PrecoFinal.ToString("C")</td>
+                                <td>@aloj.Stock</td>
+                                <td>
+                                    <span class="badge @(aloj.Ativo ? "bg-success" : "bg-secondary")">
+                                        @(aloj.Ativo ? "Ativo" : "Inativo")
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    private ModoDisponibilizacao? modo;
+    private int idCarregado = -1;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == idCarregado) return;
+        idCarregado = Id;
+
+        await using var context = await DbFactory.CreateDbContextAsync();
+        modo = await context.ModosDisponibilizacao
+            .AsNoTracking()
+            .Include(m => m.Alojamentos)
+                .ThenInclude(a => a.Hotel)
+            .FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (modo is null)
+        {
+            NavigationManager.NavigateTo("/modos-disponibilizacao");
+        }
+    }
+}

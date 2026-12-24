@@ -1,0 +1,161 @@
+@page "/modos-disponibilizacao/delete"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Apagar Modo de Disponibilização — MyHotels</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold mb-0 text-danger">Apagar Modo de Disponibilização</h1>
+    <a href="/modos-disponibilizacao" class="btn btn-outline-secondary">Voltar à lista</a>
+</div>
+
+@if (modo is null)
+{
+    <p class="text-muted"><em>A carregar modo de disponibilização...</em></p>
+}
+else
+{
+    @if (!string.IsNullOrEmpty(erro))
+    {
+        <div class="alert alert-danger" role="alert">@erro</div>
+    }
+
+    @if (!PodeApagar)
+    {
+        <div class="alert alert-warning" role="alert">
+            <h2 class="h6 fw-bold mb-1">Eliminação bloqueada por dependências</h2>
+            <p class="mb-2">
+                Não é possível apagar <strong>@modo.Nome</strong> porque está atribuído a
+                <strong>@totalAlojamentos alojamento(s)</strong>.
+            </p>
+            <p class="mb-0 small">
+                @if (modo.ParaReserva)
+                {
+                    <span>Altere primeiro o modo de disponibilização desses alojamentos (ou altere este modo para <strong>"Apenas Listagem"</strong> se quiser apenas impedir novas reservas).</span>
+                }
+                else
+                {
+                    <span>Este modo já está em <strong>"Apenas Listagem"</strong> (esses alojamentos não aceitam reservas). Para o apagar definitivamente, altere primeiro o modo de disponibilização desses alojamentos.</span>
+                }
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-danger" role="alert">
+            Tem a certeza de que pretende apagar permanentemente <strong>@modo.Nome</strong>?
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <dl class="row mb-0">
+                <dt class="col-sm-3 text-muted">Nome</dt>
+                <dd class="col-sm-9 fw-semibold">@modo.Nome</dd>
+
+                <dt class="col-sm-3 text-muted">Detalhe</dt>
+                <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(modo.Detalhe) ? "—" : modo.Detalhe)</dd>
+
+                <dt class="col-sm-3 text-muted">Finalidade</dt>
+                <dd class="col-sm-9">
+                    <span class="badge @(modo.ParaReserva ? "bg-success" : "bg-secondary")">
+                        @(modo.ParaReserva ? "Para Reserva" : "Apenas Listagem")
+                    </span>
+                </dd>
+            </dl>
+
+            <hr />
+
+            <div class="d-flex flex-wrap gap-2">
+                @if (PodeApagar)
+                {
+                    <button type="button" class="btn btn-danger" disabled="@aProcessar" @onclick="ApagarModoAsync">
+                        @(aProcessar ? "A apagar..." : "Confirmar Eliminação")
+                    </button>
+                }
+
+                <a href="/modos-disponibilizacao" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    private ModoDisponibilizacao? modo;
+    private int totalAlojamentos;
+    private string? erro;
+    private bool aProcessar;
+    private int idCarregado = -1;
+
+    private bool PodeApagar => totalAlojamentos == 0;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == idCarregado) return;
+        idCarregado = Id;
+        erro = null;
+
+        await using var context = await DbFactory.CreateDbContextAsync();
+        modo = await context.ModosDisponibilizacao
+            .AsNoTracking()
+            .FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (modo is null)
+        {
+            NavigationManager.NavigateTo("/modos-disponibilizacao");
+            return;
+        }
+
+        totalAlojamentos = await context.Alojamentos.CountAsync(a => a.ModoDisponibilizacaoId == Id);
+    }
+
+    private async Task ApagarModoAsync()
+    {
+        if (modo is null) return;
+
+        erro = null;
+        aProcessar = true;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var modoDb = await context.ModosDisponibilizacao.FindAsync(modo.Id);
+            if (modoDb is null)
+            {
+                NavigationManager.NavigateTo("/modos-disponibilizacao");
+                return;
+            }
+
+            // Validação definitiva no servidor antes de eliminar
+            totalAlojamentos = await context.Alojamentos.CountAsync(a => a.ModoDisponibilizacaoId == modoDb.Id);
+            if (!PodeApagar)
+            {
+                erro = "Este modo de disponibilização está associado a alojamentos e não pode ser apagado.";
+                return;
+            }
+
+            context.ModosDisponibilizacao.Remove(modoDb);
+            await context.SaveChangesAsync();
+
+            NavigationManager.NavigateTo("/modos-disponibilizacao");
+        }
+        catch (DbUpdateException)
+        {
+            erro = "Não foi possível apagar o modo de disponibilização devido a registos dependentes.";
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+}

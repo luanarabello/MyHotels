@@ -1,0 +1,230 @@
+@page "/modos-disponibilizacao"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+
+<PageTitle>Modos de Disponibilização — MyHotels</PageTitle>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Modos de Disponibilização</h1>
+        <p class="text-muted mb-0">Defina quais as modalidades que permitem reserva online ou apenas listagem no catálogo.</p>
+    </div>
+    <a href="/modos-disponibilizacao/create" class="btn btn-primary">+ Novo Modo</a>
+</div>
+
+@if (!string.IsNullOrEmpty(mensagemSucesso))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @mensagemSucesso
+        <button type="button" class="btn-close" @onclick="() => mensagemSucesso = null" aria-label="Fechar"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(mensagemErro))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @mensagemErro
+        <button type="button" class="btn-close" @onclick="() => mensagemErro = null" aria-label="Fechar"></button>
+    </div>
+}
+
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-6">
+                <label for="filtroTexto" class="form-label small text-muted mb-1">Pesquisar por nome ou detalhe</label>
+                <input id="filtroTexto"
+                       type="search"
+                       class="form-control"
+                       placeholder="Ex.: Pequeno-Almoço, Listagem..."
+                       @bind="filtroTexto"
+                       @bind:event="oninput" />
+            </div>
+            <div class="col-sm-6 col-md-4">
+                <label for="filtroFinalidade" class="form-label small text-muted mb-1">Tipo de disponibilização</label>
+                <select id="filtroFinalidade" class="form-select" @bind="filtroFinalidade">
+                    <option value="">Todos</option>
+                    <option value="reserva">Para Reserva (venda ativa)</option>
+                    <option value="listagem">Apenas Listagem (consulta)</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-md-2 d-grid">
+                <button type="button" class="btn btn-outline-secondary" @onclick="LimparFiltros">Limpar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (aCarregar)
+{
+    <p class="text-muted"><em>A carregar modos de disponibilização...</em></p>
+}
+else if (!ModosFiltrados.Any())
+{
+    <div class="alert alert-info">
+        Não foram encontrados modos de disponibilização com os filtros selecionados.
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Nome</th>
+                        <th>Detalhe</th>
+                        <th>Finalidade</th>
+                        <th class="text-center">Alojamentos</th>
+                        <th class="text-end" style="min-width: 280px;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in ModosFiltrados)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@item.Modo.Nome</td>
+                            <td class="text-muted small">@(string.IsNullOrWhiteSpace(item.Modo.Detalhe) ? "—" : item.Modo.Detalhe)</td>
+                            <td>
+                                @if (item.Modo.ParaReserva)
+                                {
+                                    <span class="badge bg-success">Para Reserva</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Apenas Listagem</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-info-subtle text-dark">@item.TotalAlojamentos</span>
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a href="@($"/modos-disponibilizacao/details?id={item.Modo.Id}")" class="btn btn-outline-secondary">Detalhes</a>
+                                    <a href="@($"/modos-disponibilizacao/edit?id={item.Modo.Id}")" class="btn btn-outline-primary">Editar</a>
+                                    <button type="button"
+                                            class="btn @(item.Modo.ParaReserva ? "btn-outline-warning" : "btn-outline-success")"
+                                            disabled="@(aAlterarId == item.Modo.Id)"
+                                            @onclick="() => AlternarParaReservaAsync(item)">
+                                        @(item.Modo.ParaReserva ? "Só Listagem" : "Ativar Reserva")
+                                    </button>
+                                    <a href="@($"/modos-disponibilizacao/delete?id={item.Modo.Id}")" class="btn btn-outline-danger">Apagar</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    private sealed class ModoResumo
+    {
+        public required ModoDisponibilizacao Modo { get; init; }
+        public int TotalAlojamentos { get; init; }
+    }
+
+    private List<ModoResumo> modos = [];
+    private bool aCarregar = true;
+    private int? aAlterarId;
+
+    private string filtroTexto = string.Empty;
+    private string filtroFinalidade = string.Empty;
+
+    private string? mensagemSucesso;
+    private string? mensagemErro;
+
+    private IEnumerable<ModoResumo> ModosFiltrados => modos.Where(m =>
+        (string.IsNullOrWhiteSpace(filtroTexto) ||
+         m.Modo.Nome.Contains(filtroTexto, StringComparison.OrdinalIgnoreCase) ||
+         (m.Modo.Detalhe?.Contains(filtroTexto, StringComparison.OrdinalIgnoreCase) ?? false)) &&
+        (filtroFinalidade switch
+        {
+            "reserva" => m.Modo.ParaReserva,
+            "listagem" => !m.Modo.ParaReserva,
+            _ => true
+        }));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarModosAsync();
+    }
+
+    private async Task CarregarModosAsync()
+    {
+        aCarregar = true;
+        mensagemErro = null;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            modos = await context.ModosDisponibilizacao
+                .AsNoTracking()
+                .OrderByDescending(m => m.ParaReserva)
+                .ThenBy(m => m.Nome)
+                .Select(m => new ModoResumo
+                {
+                    Modo = m,
+                    TotalAlojamentos = m.Alojamentos.Count
+                })
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            mensagemErro = $"Não foi possível carregar os modos de disponibilização: {ex.Message}";
+        }
+        finally
+        {
+            aCarregar = false;
+        }
+    }
+
+    private async Task AlternarParaReservaAsync(ModoResumo item)
+    {
+        mensagemSucesso = null;
+        mensagemErro = null;
+        aAlterarId = item.Modo.Id;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var modoDb = await context.ModosDisponibilizacao.FindAsync(item.Modo.Id);
+            if (modoDb is null)
+            {
+                mensagemErro = "O modo de disponibilização selecionado já não existe.";
+                await CarregarModosAsync();
+                return;
+            }
+
+            modoDb.ParaReserva = !modoDb.ParaReserva;
+            await context.SaveChangesAsync();
+
+            item.Modo.ParaReserva = modoDb.ParaReserva;
+            mensagemSucesso = modoDb.ParaReserva
+                ? $"O modo \"{modoDb.Nome}\" passou a permitir reservas."
+                : $"O modo \"{modoDb.Nome}\" passou a ser apenas listagem.";
+        }
+        catch (DbUpdateException)
+        {
+            mensagemErro = "Não foi possível atualizar o modo de disponibilização. Tente novamente.";
+        }
+        finally
+        {
+            aAlterarId = null;
+        }
+    }
+
+    private void LimparFiltros()
+    {
+        filtroTexto = string.Empty;
+        filtroFinalidade = string.Empty;
+    }
+}
