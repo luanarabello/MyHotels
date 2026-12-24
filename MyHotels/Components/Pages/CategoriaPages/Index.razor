@@ -101,7 +101,7 @@ else
                                 @if (item.Categoria.CategoriaPaiId is null)
                                 {
                                     <span class="fw-semibold">@item.Categoria.Nome</span>
-                                    <span class="badge bg-primary-subtle text-primary ms-2">Principal</span>
+                                    <span class="badge bg-primary ms-2">Principal</span>
                                 }
                                 else
                                 {
@@ -121,10 +121,10 @@ else
                             </td>
                             <td class="text-center">@item.Categoria.Ordem</td>
                             <td class="text-center">
-                                <span class="badge bg-secondary-subtle text-dark">@item.TotalSubcategorias</span>
+                                <span class="badge bg-light text-dark border">@item.TotalSubcategorias</span>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-info-subtle text-dark">@item.TotalAlojamentos</span>
+                                <span class="badge bg-info text-dark">@item.TotalAlojamentos</span>
                             </td>
                             <td class="text-end">
                                 <div class="btn-group btn-group-sm" role="group">

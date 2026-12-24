@@ -1,0 +1,535 @@
+@page "/alojamentos/edit"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+@using MyHotels.Services
+
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject UserManager<ApplicationUser> UserManager
+@inject NavigationManager NavigationManager
+@inject ImagemService Imagens
+
+<PageTitle>Editar Alojamento — MyHotels</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Editar Alojamento</h1>
+        <p class="text-muted mb-0">Atualize preços, margem de lucro, categorias, stock, estado ou imagem.</p>
+    </div>
+    <a href="/alojamentos" class="btn btn-outline-secondary">Voltar à lista</a>
+</div>
+
+@if (Alojamento is null)
+{
+    <p class="text-muted"><em>A carregar dados do alojamento...</em></p>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <EditForm Model="Alojamento" OnValidSubmit="AtualizarAlojamentoAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="text-danger mb-3" role="alert" />
+
+                @if (!string.IsNullOrEmpty(erro))
+                {
+                    <div class="alert alert-danger" role="alert">@erro</div>
+                }
+
+                <fieldset disabled="@aGuardar">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="nome" class="form-label">Nome <span class="text-danger">*</span></label>
+                            <InputText id="nome" @bind-Value="Alojamento.Nome" class="form-control" />
+                            <ValidationMessage For="() => Alojamento.Nome" class="text-danger small" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="hotelId" class="form-label">Hotel / Aparthotel <span class="text-danger">*</span></label>
+                            <InputSelect id="hotelId" @bind-Value="Alojamento.HotelId" class="form-select">
+                                <option value="0">Selecione o hotel</option>
+                                @foreach (var hotel in hoteis)
+                                {
+                                    <option value="@hotel.Id">@hotel.Nome (@hotel.Localizacao)</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="() => Alojamento.HotelId" class="text-danger small" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="modoId" class="form-label">Modo de Disponibilização <span class="text-danger">*</span></label>
+                            <InputSelect id="modoId" @bind-Value="Alojamento.ModoDisponibilizacaoId" class="form-select">
+                                <option value="0">Selecione o modo</option>
+                                @foreach (var modo in modos)
+                                {
+                                    <option value="@modo.Id">@modo.Nome (@(modo.ParaReserva ? "Reserva" : "Só Listagem"))</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="() => Alojamento.ModoDisponibilizacaoId" class="text-danger small" />
+                        </div>
+
+                        <div class="col-sm-6 col-md-3">
+                            <label for="precoBase" class="form-label">Preço Base (€) <span class="text-danger">*</span></label>
+                            <InputNumber id="precoBase"
+                                         @bind-Value="Alojamento.PrecoBase"
+                                         @bind-Value:after="RecalcularPrecoFinal"
+                                         class="form-control"
+                                         step="0.01"
+                                         min="0.01" />
+                            <ValidationMessage For="() => Alojamento.PrecoBase" class="text-danger small" />
+                        </div>
+
+                        <div class="col-sm-6 col-md-3">
+                            <label for="lucro" class="form-label">Margem de Lucro (%) <span class="text-danger">*</span></label>
+                            <InputNumber id="lucro"
+                                         @bind-Value="Alojamento.PercentagemLucro"
+                                         @bind-Value:after="RecalcularPrecoFinal"
+                                         class="form-control"
+                                         step="0.5"
+                                         min="0" />
+                            <ValidationMessage For="() => Alojamento.PercentagemLucro" class="text-danger small" />
+                        </div>
+
+                        <div class="col-sm-6 col-md-3">
+                            <label class="form-label">Preço Final (calculado)</label>
+                            <div class="form-control bg-light fw-bold text-primary">
+                                @Alojamento.PrecoFinal.ToString("C")
+                            </div>
+                            <div class="form-text">Fórmula: Preço Base + % Lucro</div>
+                        </div>
+
+                        <div class="col-sm-6 col-md-3">
+                            <label for="stock" class="form-label">Stock (unidades) <span class="text-danger">*</span></label>
+                            <InputNumber id="stock" @bind-Value="Alojamento.Stock" class="form-control" min="0" />
+                            <ValidationMessage For="() => Alojamento.Stock" class="text-danger small" />
+                        </div>
+
+                        <div class="col-sm-6 col-md-3">
+                            <label for="capacidade" class="form-label">Capacidade (pessoas) <span class="text-danger">*</span></label>
+                            <InputNumber id="capacidade" @bind-Value="Alojamento.CapacidadePessoas" class="form-control" min="1" max="20" />
+                            <ValidationMessage For="() => Alojamento.CapacidadePessoas" class="text-danger small" />
+                        </div>
+
+                        <div class="col-sm-6 col-md-4">
+                            <label for="fornecedorId" class="form-label">Fornecedor (opcional)</label>
+                            <InputSelect id="fornecedorId" @bind-Value="Alojamento.FornecedorId" class="form-select">
+                                <option value="">Próprio MyHotels</option>
+                                @foreach (var forn in fornecedores)
+                                {
+                                    <option value="@forn.Id">@($"{forn.Nome} {forn.Apelido}".Trim()) (@forn.Email)</option>
+                                }
+                            </InputSelect>
+                        </div>
+
+                        <div class="col-md-5">
+                            <label for="imagem" class="form-label">Substituir imagem</label>
+                            <InputFile id="imagem"
+                                       OnChange="AoSelecionarFicheiroAsync"
+                                       class="form-control"
+                                       accept=".jpg,.jpeg,.png,.gif,.webp" />
+                            <div class="form-text">Opcional. Formatos JPG, PNG, GIF ou WEBP até 2 MB.</div>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(previewUrl))
+                        {
+                            <div class="col-12">
+                                <div class="small text-muted mb-1">Nova imagem selecionada (@ficheiroSelecionado?.Name):</div>
+                                <img src="@previewUrl" alt="Pré-visualização" class="rounded border object-fit-cover" style="max-width: 240px; max-height: 150px;" />
+                            </div>
+                        }
+                        else if (!string.IsNullOrEmpty(Alojamento.Imagem))
+                        {
+                            <div class="col-12">
+                                <div class="small text-muted mb-1">Imagem atual:</div>
+                                <img src="@Imagens.ObterUrl(Alojamento.Imagem)" alt="@Alojamento.Nome" class="rounded border object-fit-cover mb-2" style="max-width: 240px; max-height: 150px;" />
+                                <div class="form-check">
+                                    <input id="removerImagem" type="checkbox" class="form-check-input" @bind="removerImagem" />
+                                    <label for="removerImagem" class="form-check-label">Remover a imagem atual</label>
+                                </div>
+                            </div>
+                        }
+
+                        <div class="col-12">
+                            <label for="descricao" class="form-label">Descrição</label>
+                            <InputTextArea id="descricao" @bind-Value="Alojamento.Descricao" class="form-control" rows="3" />
+                            <ValidationMessage For="() => Alojamento.Descricao" class="text-danger small" />
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-medium">Categorias <span class="text-danger">*</span></label>
+                            <div class="border rounded p-3 bg-light">
+                                @if (!gruposCategorias.Any())
+                                {
+                                    <span class="text-muted small">Ainda não existem categorias criadas.</span>
+                                }
+                                else
+                                {
+                                    <div class="row g-3">
+                                        @foreach (var grupo in gruposCategorias)
+                                        {
+                                            var grupoBloqueado = GrupoEstaBloqueado(grupo.Raiz);
+                                            <div class="col-md-4">
+                                                <div class="border rounded bg-white p-3 h-100 @(grupoBloqueado ? "opacity-50" : "")">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <div class="form-check mb-0">
+                                                            <input id="@($"cat_{grupo.Raiz.Id}")"
+                                                                   type="checkbox"
+                                                                   class="form-check-input"
+                                                                   checked="@categoriasSelecionadasIds.Contains(grupo.Raiz.Id)"
+                                                                   disabled="@grupoBloqueado"
+                                                                   @onchange="e => AlternarCategoria(grupo.Raiz.Id, (bool?)e.Value == true)" />
+                                                            <label for="@($"cat_{grupo.Raiz.Id}")" class="form-check-label fw-semibold">
+                                                                @grupo.Raiz.Nome
+                                                            </label>
+                                                        </div>
+                                                        @if (grupoBloqueado)
+                                                        {
+                                                            <span class="badge bg-secondary">Incompatível</span>
+                                                        }
+                                                    </div>
+
+                                                    @if (grupo.Subcategorias.Any())
+                                                    {
+                                                        <div class="ps-3 border-start ms-2">
+                                                            @foreach (var sub in grupo.Subcategorias)
+                                                            {
+                                                                <div class="form-check mt-1">
+                                                                    <input id="@($"cat_{sub.Id}")"
+                                                                           type="checkbox"
+                                                                           class="form-check-input"
+                                                                           checked="@categoriasSelecionadasIds.Contains(sub.Id)"
+                                                                           disabled="@grupoBloqueado"
+                                                                           @onchange="e => AlternarCategoria(sub.Id, (bool?)e.Value == true)" />
+                                                                    <label for="@($"cat_{sub.Id}")" class="form-check-label">
+                                                                        @sub.Nome
+                                                                    </label>
+                                                                </div>
+                                                            }
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                            <div class="form-text">
+                                Selecionadas: @categoriasSelecionadasIds.Count categoria(s).
+                                Não é possível combinar <strong>Quartos</strong> e <strong>Apartamentos</strong> no mesmo alojamento.
+                            </div>
+                        </div>
+
+                        <div class="col-sm-6 col-md-3">
+                            <div class="form-check form-switch">
+                                <InputCheckbox id="disponivel" @bind-Value="Alojamento.Disponivel" class="form-check-input" />
+                                <label for="disponivel" class="form-check-label">Disponível</label>
+                            </div>
+                        </div>
+
+                        <div class="col-sm-6 col-md-3">
+                            <div class="form-check form-switch">
+                                <InputCheckbox id="ativo" @bind-Value="Alojamento.Ativo" class="form-check-input" />
+                                <label for="ativo" class="form-check-label">Ativo no catálogo</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            @(aGuardar ? "A guardar..." : "Guardar Alterações")
+                        </button>
+                        <a href="/alojamentos" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </fieldset>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    private const string PastaImagens = "img/";
+
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    private sealed record GrupoCategoria(Categoria Raiz, List<Categoria> Subcategorias);
+
+    private Alojamento? Alojamento { get; set; }
+    private List<Hotel> hoteis = [];
+    private List<ModoDisponibilizacao> modos = [];
+    private List<Categoria> categorias = [];
+    private List<GrupoCategoria> gruposCategorias = [];
+    private List<ApplicationUser> fornecedores = [];
+    private HashSet<int> categoriasSelecionadasIds = [];
+
+    private IBrowserFile? ficheiroSelecionado;
+    private string? previewUrl;
+    private bool removerImagem;
+    private string? erro;
+    private bool aGuardar;
+    private int idCarregado = -1;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == idCarregado) return;
+        idCarregado = Id;
+
+        ficheiroSelecionado = null;
+        previewUrl = null;
+        removerImagem = false;
+        erro = null;
+
+        await using var context = await DbFactory.CreateDbContextAsync();
+
+        var alojDb = await context.Alojamentos
+            .AsNoTracking()
+            .Include(a => a.Categorias)
+            .FirstOrDefaultAsync(a => a.Id == Id);
+
+        if (alojDb is null)
+        {
+            NavigationManager.NavigateTo("/alojamentos");
+            return;
+        }
+
+        Alojamento = alojDb;
+        Alojamento.FornecedorId ??= string.Empty;
+        categoriasSelecionadasIds = alojDb.Categorias.Select(c => c.Id).ToHashSet();
+
+        hoteis = await context.Hoteis.AsNoTracking().OrderBy(h => h.Nome).ToListAsync();
+        modos = await context.ModosDisponibilizacao.AsNoTracking().OrderBy(m => m.Nome).ToListAsync();
+        categorias = await context.Categorias
+            .AsNoTracking()
+            .Include(c => c.CategoriaPai)
+            .OrderBy(c => c.Ordem)
+            .ThenBy(c => c.Nome)
+            .ToListAsync();
+        gruposCategorias = ConstruirGruposCategorias(categorias);
+
+        var usersFornecedores = await UserManager.GetUsersInRoleAsync(AppConfig.RoleFornecedor);
+        fornecedores = usersFornecedores.OrderBy(u => u.Nome).ThenBy(u => u.Email).ToList();
+    }
+
+    private static List<GrupoCategoria> ConstruirGruposCategorias(List<Categoria> todas)
+    {
+        var grupos = new List<GrupoCategoria>();
+        var raizes = todas.Where(c => c.CategoriaPaiId is null).OrderBy(c => c.Ordem).ThenBy(c => c.Nome);
+
+        foreach (var raiz in raizes)
+        {
+            var descendentes = new List<Categoria>();
+            var fila = new Queue<int>();
+            fila.Enqueue(raiz.Id);
+            var visitados = new HashSet<int> { raiz.Id };
+
+            while (fila.Count > 0)
+            {
+                var atual = fila.Dequeue();
+                foreach (var filha in todas.Where(c => c.CategoriaPaiId == atual).OrderBy(c => c.Ordem).ThenBy(c => c.Nome))
+                {
+                    if (visitados.Add(filha.Id))
+                    {
+                        descendentes.Add(filha);
+                        fila.Enqueue(filha.Id);
+                    }
+                }
+            }
+
+            grupos.Add(new GrupoCategoria(raiz, descendentes));
+        }
+
+        return grupos;
+    }
+
+    private Categoria? ObterRaiz(int categoriaId)
+    {
+        var atual = categorias.FirstOrDefault(c => c.Id == categoriaId);
+        var visitados = new HashSet<int>();
+        while (atual?.CategoriaPaiId is int paiId && visitados.Add(atual.Id))
+        {
+            atual = categorias.FirstOrDefault(c => c.Id == paiId);
+        }
+        return atual;
+    }
+
+    private static bool IsGrupoQuartos(Categoria? raiz) =>
+        raiz is not null && raiz.Nome.Contains("Quarto", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsGrupoApartamentos(Categoria? raiz) =>
+        raiz is not null && raiz.Nome.Contains("Apartamento", StringComparison.OrdinalIgnoreCase);
+
+    private bool TemQuartoSelecionado =>
+        categoriasSelecionadasIds.Any(id => IsGrupoQuartos(ObterRaiz(id)));
+
+    private bool TemApartamentoSelecionado =>
+        categoriasSelecionadasIds.Any(id => IsGrupoApartamentos(ObterRaiz(id)));
+
+    private bool GrupoEstaBloqueado(Categoria raiz) =>
+        (IsGrupoQuartos(raiz) && TemApartamentoSelecionado) ||
+        (IsGrupoApartamentos(raiz) && TemQuartoSelecionado);
+
+    private void RecalcularPrecoFinal()
+    {
+        if (Alojamento is null) return;
+        Alojamento.PrecoFinal = CalcularPrecoFinal(Alojamento.PrecoBase, Alojamento.PercentagemLucro);
+    }
+
+    private static decimal CalcularPrecoFinal(decimal precoBase, decimal percentagemLucro) =>
+        Math.Round(precoBase * (1m + (percentagemLucro / 100m)), 2, MidpointRounding.AwayFromZero);
+
+    private void AlternarCategoria(int categoriaId, bool marcada)
+    {
+        if (marcada)
+        {
+            var raiz = ObterRaiz(categoriaId);
+            if (raiz is not null && GrupoEstaBloqueado(raiz))
+            {
+                return;
+            }
+            categoriasSelecionadasIds.Add(categoriaId);
+        }
+        else
+        {
+            categoriasSelecionadasIds.Remove(categoriaId);
+        }
+    }
+
+    private async Task AoSelecionarFicheiroAsync(InputFileChangeEventArgs e)
+    {
+        erro = null;
+        previewUrl = null;
+        ficheiroSelecionado = e.File;
+
+        if (ficheiroSelecionado.Size > ImagemService.TamanhoMaximo)
+        {
+            erro = "A imagem não pode ultrapassar 2 MB.";
+            ficheiroSelecionado = null;
+            return;
+        }
+
+        try
+        {
+            var imagemReduzida = await ficheiroSelecionado.RequestImageFileAsync(ficheiroSelecionado.ContentType, 480, 300);
+            await using var stream = imagemReduzida.OpenReadStream(ImagemService.TamanhoMaximo);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            previewUrl = $"data:{imagemReduzida.ContentType};base64,{Convert.ToBase64String(ms.ToArray())}";
+        }
+        catch
+        {
+            previewUrl = null;
+        }
+    }
+
+    private async Task AtualizarAlojamentoAsync()
+    {
+        if (Alojamento is null) return;
+
+        erro = null;
+        if (categoriasSelecionadasIds.Count == 0)
+        {
+            erro = "Selecione pelo menos uma categoria para o alojamento.";
+            return;
+        }
+
+        if (TemQuartoSelecionado && TemApartamentoSelecionado)
+        {
+            erro = "Um alojamento não pode pertencer simultaneamente a Quartos e a Apartamentos.";
+            return;
+        }
+
+        aGuardar = true;
+        string? novaImagem = null;
+
+        try
+        {
+            if (ficheiroSelecionado is not null)
+            {
+                var resultado = await Imagens.GuardarAsync(ficheiroSelecionado);
+                if (!resultado.Ok)
+                {
+                    erro = resultado.Erro;
+                    return;
+                }
+
+                novaImagem = PastaImagens + resultado.Nome;
+            }
+
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var alojDb = await context.Alojamentos
+                .Include(a => a.Categorias)
+                .FirstOrDefaultAsync(a => a.Id == Alojamento.Id);
+
+            if (alojDb is null)
+            {
+                Imagens.Apagar(novaImagem);
+                NavigationManager.NavigateTo("/alojamentos");
+                return;
+            }
+
+            alojDb.Nome = Alojamento.Nome;
+            alojDb.Descricao = Alojamento.Descricao;
+            alojDb.CapacidadePessoas = Alojamento.CapacidadePessoas;
+            alojDb.PrecoBase = Alojamento.PrecoBase;
+            alojDb.PercentagemLucro = Alojamento.PercentagemLucro;
+            alojDb.PrecoFinal = CalcularPrecoFinal(Alojamento.PrecoBase, Alojamento.PercentagemLucro);
+            alojDb.Stock = Alojamento.Stock;
+            alojDb.Disponivel = Alojamento.Disponivel;
+            alojDb.Ativo = Alojamento.Ativo;
+            alojDb.HotelId = Alojamento.HotelId;
+            alojDb.ModoDisponibilizacaoId = Alojamento.ModoDisponibilizacaoId;
+            alojDb.FornecedorId = string.IsNullOrWhiteSpace(Alojamento.FornecedorId) ? null : Alojamento.FornecedorId;
+
+            // Sincronizar relação N:M com Categorias
+            var categoriasDb = await context.Categorias
+                .Where(c => categoriasSelecionadasIds.Contains(c.Id))
+                .ToListAsync();
+            alojDb.Categorias.Clear();
+            foreach (var cat in categoriasDb)
+            {
+                alojDb.Categorias.Add(cat);
+            }
+
+            var imagemAntiga = alojDb.Imagem;
+            string? imagemParaApagar = null;
+
+            if (novaImagem is not null)
+            {
+                alojDb.Imagem = novaImagem;
+                imagemParaApagar = imagemAntiga;
+            }
+            else if (removerImagem)
+            {
+                alojDb.Imagem = null;
+                imagemParaApagar = imagemAntiga;
+            }
+
+            try
+            {
+                await context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                Imagens.Apagar(novaImagem);
+                erro = "Não foi possível guardar as alterações. Tente novamente.";
+                return;
+            }
+
+            Imagens.Apagar(imagemParaApagar);
+            NavigationManager.NavigateTo("/alojamentos");
+        }
+        catch (IOException)
+        {
+            Imagens.Apagar(novaImagem);
+            erro = "Não foi possível guardar a nova imagem. Tente novamente.";
+        }
+        finally
+        {
+            aGuardar = false;
+        }
+    }
+}

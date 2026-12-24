@@ -1,0 +1,474 @@
+@page "/alojamentos"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+@using MyHotels.Services
+
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject ImagemService Imagens
+
+<PageTitle>Alojamentos — MyHotels</PageTitle>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Alojamentos</h1>
+        <p class="text-muted mb-0">Gestão de quartos e apartamentos, preços, margens de lucro, categorias e stock.</p>
+    </div>
+    <a href="/alojamentos/create" class="btn btn-primary">+ Novo Alojamento</a>
+</div>
+
+@if (!string.IsNullOrEmpty(mensagemSucesso))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @mensagemSucesso
+        <button type="button" class="btn-close" @onclick="() => mensagemSucesso = null" aria-label="Fechar"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(mensagemErro))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @mensagemErro
+        <button type="button" class="btn-close" @onclick="() => mensagemErro = null" aria-label="Fechar"></button>
+    </div>
+}
+
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label for="filtroTexto" class="form-label small text-muted mb-1">Pesquisar</label>
+                <input id="filtroTexto"
+                       type="search"
+                       class="form-control form-control-sm"
+                       placeholder="Nome ou descrição..."
+                       @bind="filtroTexto"
+                       @bind:event="oninput" />
+            </div>
+
+            <div class="col-sm-6 col-md-2">
+                <label for="filtroHotel" class="form-label small text-muted mb-1">Hotel</label>
+                <select id="filtroHotel" class="form-select form-select-sm" @bind="filtroHotelId">
+                    <option value="">Todos</option>
+                    @foreach (var hotel in hoteisFiltro)
+                    {
+                        <option value="@hotel.Id">@hotel.Nome</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-sm-6 col-md-2">
+                <label for="filtroCategoria" class="form-label small text-muted mb-1">Categoria</label>
+                <select id="filtroCategoria" class="form-select form-select-sm" @bind="filtroCategoriaId">
+                    <option value="">Todas</option>
+                    @foreach (var opcao in categoriasHierarquiaFiltro)
+                    {
+                        <option value="@opcao.Id">@opcao.Rotulo</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-sm-6 col-md-2">
+                <label for="filtroModo" class="form-label small text-muted mb-1">Modo Disp.</label>
+                <select id="filtroModo" class="form-select form-select-sm" @bind="filtroModoId">
+                    <option value="">Todos</option>
+                    @foreach (var modo in modosFiltro)
+                    {
+                        <option value="@modo.Id">@modo.Nome</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-sm-6 col-md-2">
+                <label for="filtroEstado" class="form-label small text-muted mb-1">Estado / Stock</label>
+                <select id="filtroEstado" class="form-select form-select-sm" @bind="filtroEstado">
+                    <option value="">Todos</option>
+                    <option value="ativos">Ativos</option>
+                    <option value="inativos">Inativos</option>
+                    <option value="com-stock">Com stock (&gt; 0)</option>
+                    <option value="sem-stock">Sem stock (0)</option>
+                </select>
+            </div>
+
+            <div class="col-md-1 d-grid">
+                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="LimparFiltros">Limpar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (aCarregar)
+{
+    <p class="text-muted"><em>A carregar alojamentos...</em></p>
+}
+else if (!AlojamentosFiltrados.Any())
+{
+    <div class="alert alert-info">
+        Não foram encontrados alojamentos com os filtros selecionados.
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <QuickGrid Class="table table-hover align-middle mb-0 w-100" Items="AlojamentosFiltrados" Pagination="paginacao">
+            <TemplateColumn Title="Alojamento" SortBy="@(GridSort<AlojamentoLinha>.ByAscending(i => i.Alojamento.Nome))">
+                <div class="d-flex align-items-start gap-2">
+                    <img src="@Imagens.ObterUrl(context.Alojamento.Imagem)"
+                         alt="@context.Alojamento.Nome"
+                         class="rounded flex-shrink-0"
+                         style="width: 56px; height: 40px; object-fit: cover;" />
+                    <div>
+                        <div class="fw-semibold lh-sm">@context.Alojamento.Nome</div>
+                        @if (context.NomesCategorias.Any())
+                        {
+                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                @foreach (var nomeCat in context.NomesCategorias)
+                                {
+                                    <span class="badge bg-light text-dark border fw-normal">@nomeCat</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </TemplateColumn>
+
+            <TemplateColumn Title="Hotel" SortBy="@(GridSort<AlojamentoLinha>.ByAscending(i => i.NomeHotel))">
+                <div class="fw-medium lh-sm">@context.NomeHotel</div>
+                <div class="small text-muted">@context.LocalizacaoHotel</div>
+            </TemplateColumn>
+
+            <TemplateColumn Title="Preço" SortBy="@(GridSort<AlojamentoLinha>.ByAscending(i => i.Alojamento.PrecoFinal))">
+                <div class="fw-bold text-primary lh-sm">@context.Alojamento.PrecoFinal.ToString("C")</div>
+                <div class="small text-muted text-nowrap">
+                    Base: @context.Alojamento.PrecoBase.ToString("C") (+@context.Alojamento.PercentagemLucro.ToString("0.##")%)
+                </div>
+            </TemplateColumn>
+
+            <TemplateColumn Title="Stock" SortBy="@(GridSort<AlojamentoLinha>.ByAscending(i => i.Alojamento.Stock))">
+                <div class="d-inline-flex align-items-center gap-1">
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm py-0 px-2"
+                            title="Diminuir stock"
+                            disabled="@(aAtualizarId == context.Alojamento.Id || context.Alojamento.Stock <= 0)"
+                            @onclick="() => AjustarStockAsync(context, -1)">
+                        −
+                    </button>
+                    <span class="badge @(context.Alojamento.Stock > 0 ? "bg-primary" : "bg-danger") px-2">
+                        @context.Alojamento.Stock
+                    </span>
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm py-0 px-2"
+                            title="Aumentar stock"
+                            disabled="@(aAtualizarId == context.Alojamento.Id)"
+                            @onclick="() => AjustarStockAsync(context, +1)">
+                        +
+                    </button>
+                </div>
+            </TemplateColumn>
+
+            <TemplateColumn Title="Estado / Modo" SortBy="@(GridSort<AlojamentoLinha>.ByDescending(i => i.Alojamento.Ativo))">
+                <div class="d-flex flex-wrap gap-1 mb-1">
+                    @if (context.Alojamento.Ativo)
+                    {
+                        <span class="badge bg-success">Ativo</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Inativo</span>
+                    }
+                    @if (!context.Alojamento.Disponivel)
+                    {
+                        <span class="badge bg-warning text-dark">Indisp.</span>
+                    }
+                </div>
+                <div>
+                    <span class="badge @(context.ParaReserva ? "bg-info text-dark" : "bg-light text-dark border") text-wrap text-start fw-normal">
+                        @context.NomeModo
+                    </span>
+                </div>
+            </TemplateColumn>
+
+            <TemplateColumn Title="Ações">
+                <div class="d-flex flex-wrap gap-1">
+                    <a href="@($"/alojamentos/details?id={context.Alojamento.Id}")" class="btn btn-outline-secondary btn-sm py-0 px-2">Detalhes</a>
+                    <a href="@($"/alojamentos/edit?id={context.Alojamento.Id}")" class="btn btn-outline-primary btn-sm py-0 px-2">Editar</a>
+                    <button type="button"
+                            class="btn @(context.Alojamento.Ativo ? "btn-outline-warning" : "btn-outline-success") btn-sm py-0 px-2"
+                            disabled="@(aAtualizarId == context.Alojamento.Id)"
+                            @onclick="() => AlternarEstadoAsync(context)">
+                        @(context.Alojamento.Ativo ? "Inativar" : "Ativar")
+                    </button>
+                    <a href="@($"/alojamentos/delete?id={context.Alojamento.Id}")" class="btn btn-outline-danger btn-sm py-0 px-2">Apagar</a>
+                </div>
+            </TemplateColumn>
+        </QuickGrid>
+
+        <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2 small text-muted">
+                <span>Itens por página:</span>
+                <select class="form-select form-select-sm" style="width: auto;" @bind="paginacao.ItemsPerPage">
+                    <option value="5">5</option>
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                </select>
+                <span>Total: <strong>@AlojamentosFiltrados.Count()</strong></span>
+            </div>
+            <Paginator State="paginacao" />
+        </div>
+    </div>
+}
+
+@code {
+    private sealed class AlojamentoLinha
+    {
+        public required Alojamento Alojamento { get; init; }
+        public required string NomeHotel { get; init; }
+        public required string LocalizacaoHotel { get; init; }
+        public required string NomeModo { get; init; }
+        public bool ParaReserva { get; init; }
+        public required List<int> CategoriasIds { get; init; }
+        public required List<string> NomesCategorias { get; init; }
+        public int TotalVendas { get; init; }
+    }
+
+    private sealed record CategoriaOpcaoFiltro(int Id, string Rotulo);
+
+    private List<AlojamentoLinha> alojamentos = [];
+    private List<Hotel> hoteisFiltro = [];
+    private List<Categoria> categoriasTodas = [];
+    private List<CategoriaOpcaoFiltro> categoriasHierarquiaFiltro = [];
+    private List<ModoDisponibilizacao> modosFiltro = [];
+
+    private readonly PaginationState paginacao = new() { ItemsPerPage = 10 };
+
+    private bool aCarregar = true;
+    private int? aAtualizarId;
+    private string? mensagemSucesso;
+    private string? mensagemErro;
+
+    private string filtroTexto = string.Empty;
+    private string filtroHotelId = string.Empty;
+    private string filtroCategoriaId = string.Empty;
+    private string filtroModoId = string.Empty;
+    private string filtroEstado = string.Empty;
+
+    private IQueryable<AlojamentoLinha> AlojamentosFiltrados
+    {
+        get
+        {
+            HashSet<int>? categoriasFiltroIds = null;
+            if (int.TryParse(filtroCategoriaId, out var cId))
+            {
+                categoriasFiltroIds = ObterIdsCategoriaEDescendentes(cId);
+            }
+
+            return alojamentos
+                .Where(item =>
+                    (string.IsNullOrWhiteSpace(filtroTexto) ||
+                     item.Alojamento.Nome.Contains(filtroTexto, StringComparison.OrdinalIgnoreCase) ||
+                     (item.Alojamento.Descricao?.Contains(filtroTexto, StringComparison.OrdinalIgnoreCase) ?? false)) &&
+                    (string.IsNullOrEmpty(filtroHotelId) ||
+                     (int.TryParse(filtroHotelId, out var hId) && item.Alojamento.HotelId == hId)) &&
+                    (categoriasFiltroIds is null ||
+                     item.CategoriasIds.Any(id => categoriasFiltroIds.Contains(id))) &&
+                    (string.IsNullOrEmpty(filtroModoId) ||
+                     (int.TryParse(filtroModoId, out var mId) && item.Alojamento.ModoDisponibilizacaoId == mId)) &&
+                    (filtroEstado switch
+                    {
+                        "ativos" => item.Alojamento.Ativo,
+                        "inativos" => !item.Alojamento.Ativo,
+                        "com-stock" => item.Alojamento.Stock > 0,
+                        "sem-stock" => item.Alojamento.Stock == 0,
+                        _ => true
+                    }))
+                .AsQueryable();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarDadosAsync();
+    }
+
+    private async Task CarregarDadosAsync()
+    {
+        aCarregar = true;
+        mensagemErro = null;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+
+            hoteisFiltro = await context.Hoteis.AsNoTracking().OrderBy(h => h.Nome).ToListAsync();
+            categoriasTodas = await context.Categorias.AsNoTracking().OrderBy(c => c.Ordem).ThenBy(c => c.Nome).ToListAsync();
+            categoriasHierarquiaFiltro = ConstruirOpcoesHierarquiaCategorias(categoriasTodas);
+            modosFiltro = await context.ModosDisponibilizacao.AsNoTracking().OrderBy(m => m.Nome).ToListAsync();
+
+            var dados = await context.Alojamentos
+                .AsNoTracking()
+                .Include(a => a.Hotel)
+                .Include(a => a.ModoDisponibilizacao)
+                .Include(a => a.Categorias)
+                .Include(a => a.ItensReserva)
+                .OrderBy(a => a.Nome)
+                .ToListAsync();
+
+            alojamentos = dados.Select(a => new AlojamentoLinha
+            {
+                Alojamento = a,
+                NomeHotel = a.Hotel?.Nome ?? "—",
+                LocalizacaoHotel = a.Hotel?.Localizacao ?? string.Empty,
+                NomeModo = a.ModoDisponibilizacao?.Nome ?? "—",
+                ParaReserva = a.ModoDisponibilizacao?.ParaReserva ?? false,
+                CategoriasIds = a.Categorias.Select(c => c.Id).ToList(),
+                NomesCategorias = a.Categorias.OrderBy(c => c.Ordem).ThenBy(c => c.Nome).Select(c => c.Nome).ToList(),
+                TotalVendas = a.ItensReserva.Count
+            }).ToList();
+        }
+        catch (Exception ex)
+        {
+            mensagemErro = $"Não foi possível carregar os alojamentos: {ex.Message}";
+        }
+        finally
+        {
+            aCarregar = false;
+        }
+    }
+
+    /// <summary>
+    /// Devolve o ID da categoria selecionada mais os IDs de todas as suas subcategorias descendentes.
+    /// </summary>
+    private HashSet<int> ObterIdsCategoriaEDescendentes(int categoriaId)
+    {
+        var ids = new HashSet<int> { categoriaId };
+        var fila = new Queue<int>();
+        fila.Enqueue(categoriaId);
+
+        while (fila.Count > 0)
+        {
+            var atual = fila.Dequeue();
+            foreach (var sub in categoriasTodas.Where(c => c.CategoriaPaiId == atual))
+            {
+                if (ids.Add(sub.Id))
+                {
+                    fila.Enqueue(sub.Id);
+                }
+            }
+        }
+
+        return ids;
+    }
+
+    private static List<CategoriaOpcaoFiltro> ConstruirOpcoesHierarquiaCategorias(List<Categoria> todas)
+    {
+        var resultado = new List<CategoriaOpcaoFiltro>();
+        var visitadas = new HashSet<int>();
+
+        void AdicionarComFilhos(Categoria cat, int nivel)
+        {
+            if (!visitadas.Add(cat.Id)) return;
+
+            var prefixo = nivel == 0 ? string.Empty : $"{new string('\u00A0', nivel * 2)}↳ ";
+            resultado.Add(new CategoriaOpcaoFiltro(cat.Id, $"{prefixo}{cat.Nome}"));
+
+            foreach (var filha in todas.Where(c => c.CategoriaPaiId == cat.Id).OrderBy(c => c.Ordem).ThenBy(c => c.Nome))
+            {
+                AdicionarComFilhos(filha, nivel + 1);
+            }
+        }
+
+        foreach (var raiz in todas.Where(c => c.CategoriaPaiId is null).OrderBy(c => c.Ordem).ThenBy(c => c.Nome))
+        {
+            AdicionarComFilhos(raiz, 0);
+        }
+
+        foreach (var restante in todas.Where(c => !visitadas.Contains(c.Id)))
+        {
+            AdicionarComFilhos(restante, 0);
+        }
+
+        return resultado;
+    }
+
+    private async Task AlternarEstadoAsync(AlojamentoLinha item)
+    {
+        mensagemSucesso = null;
+        mensagemErro = null;
+        aAtualizarId = item.Alojamento.Id;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var alojDb = await context.Alojamentos.FindAsync(item.Alojamento.Id);
+            if (alojDb is null)
+            {
+                mensagemErro = "O alojamento selecionado já não existe.";
+                await CarregarDadosAsync();
+                return;
+            }
+
+            alojDb.Ativo = !alojDb.Ativo;
+            await context.SaveChangesAsync();
+
+            item.Alojamento.Ativo = alojDb.Ativo;
+            mensagemSucesso = alojDb.Ativo
+                ? $"O alojamento \"{alojDb.Nome}\" foi ativado."
+                : $"O alojamento \"{alojDb.Nome}\" foi inativado.";
+        }
+        catch (DbUpdateException)
+        {
+            mensagemErro = "Não foi possível atualizar o estado do alojamento.";
+        }
+        finally
+        {
+            aAtualizarId = null;
+        }
+    }
+
+    private async Task AjustarStockAsync(AlojamentoLinha item, int delta)
+    {
+        mensagemSucesso = null;
+        mensagemErro = null;
+        aAtualizarId = item.Alojamento.Id;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var alojDb = await context.Alojamentos.FindAsync(item.Alojamento.Id);
+            if (alojDb is null)
+            {
+                mensagemErro = "O alojamento selecionado já não existe.";
+                await CarregarDadosAsync();
+                return;
+            }
+
+            var novoStock = Math.Max(0, alojDb.Stock + delta);
+            alojDb.Stock = novoStock;
+            await context.SaveChangesAsync();
+
+            item.Alojamento.Stock = novoStock;
+            mensagemSucesso = $"Stock de \"{alojDb.Nome}\" atualizado para {novoStock}.";
+        }
+        catch (DbUpdateException)
+        {
+            mensagemErro = "Não foi possível atualizar o stock.";
+        }
+        finally
+        {
+            aAtualizarId = null;
+        }
+    }
+
+    private void LimparFiltros()
+    {
+        filtroTexto = string.Empty;
+        filtroHotelId = string.Empty;
+        filtroCategoriaId = string.Empty;
+        filtroModoId = string.Empty;
+        filtroEstado = string.Empty;
+    }
+}

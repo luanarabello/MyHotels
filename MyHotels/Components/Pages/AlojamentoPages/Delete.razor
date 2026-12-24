@@ -1,0 +1,214 @@
+@page "/alojamentos/delete"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+@using MyHotels.Services
+
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+@inject ImagemService Imagens
+
+<PageTitle>Apagar Alojamento — MyHotels</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold mb-0 text-danger">Apagar Alojamento</h1>
+    <a href="/alojamentos" class="btn btn-outline-secondary">Voltar à lista</a>
+</div>
+
+@if (alojamento is null)
+{
+    <p class="text-muted"><em>A carregar dados do alojamento...</em></p>
+}
+else
+{
+    @if (!string.IsNullOrEmpty(erro))
+    {
+        <div class="alert alert-danger" role="alert">@erro</div>
+    }
+
+    @if (!PodeApagar)
+    {
+        <div class="alert alert-warning" role="alert">
+            <h2 class="h6 fw-bold mb-1">Eliminação bloqueada por histórico de vendas</h2>
+            <p class="mb-2">
+                Não é possível apagar <strong>@alojamento.Nome</strong> porque já consta em
+                <strong>@totalVendas item(ns) de reserva</strong>.
+            </p>
+            <p class="mb-0 small">
+                Para preservar o histórico de reservas e retirar o alojamento de venda, utilize a opção <strong>Inativar Alojamento</strong>.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-danger" role="alert">
+            Tem a certeza de que pretende apagar permanentemente <strong>@alojamento.Nome</strong>? Esta ação não pode ser revertida.
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <div class="row g-4 align-items-center">
+                <div class="col-md-3">
+                    <img src="@Imagens.ObterUrl(alojamento.Imagem)"
+                         alt="@alojamento.Nome"
+                         class="img-fluid rounded border w-100 object-fit-cover"
+                         style="max-height: 180px;" />
+                </div>
+                <div class="col-md-9">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-3 text-muted">Nome</dt>
+                        <dd class="col-sm-9 fw-semibold">@alojamento.Nome</dd>
+
+                        <dt class="col-sm-3 text-muted">Hotel</dt>
+                        <dd class="col-sm-9">@(alojamento.Hotel?.Nome ?? "—")</dd>
+
+                        <dt class="col-sm-3 text-muted">Preço Final</dt>
+                        <dd class="col-sm-9">@alojamento.PrecoFinal.ToString("C")</dd>
+
+                        <dt class="col-sm-3 text-muted">Stock</dt>
+                        <dd class="col-sm-9">@alojamento.Stock</dd>
+
+                        <dt class="col-sm-3 text-muted">Estado</dt>
+                        <dd class="col-sm-9">
+                            <span class="badge @(alojamento.Ativo ? "bg-success" : "bg-secondary")">
+                                @(alojamento.Ativo ? "Ativo" : "Inativo")
+                            </span>
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+
+            <hr />
+
+            <div class="d-flex flex-wrap gap-2">
+                @if (PodeApagar)
+                {
+                    <button type="button" class="btn btn-danger" disabled="@aProcessar" @onclick="ApagarAlojamentoAsync">
+                        @(aProcessar ? "A apagar..." : "Confirmar Eliminação")
+                    </button>
+                }
+                else if (alojamento.Ativo)
+                {
+                    <button type="button" class="btn btn-warning" disabled="@aProcessar" @onclick="InativarAlojamentoAsync">
+                        @(aProcessar ? "A inativar..." : "Inativar Alojamento em vez de Apagar")
+                    </button>
+                }
+
+                <a href="/alojamentos" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    private Alojamento? alojamento;
+    private int totalVendas;
+    private string? erro;
+    private bool aProcessar;
+    private int idCarregado = -1;
+
+    private bool PodeApagar => totalVendas == 0;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == idCarregado) return;
+        idCarregado = Id;
+        erro = null;
+
+        await using var context = await DbFactory.CreateDbContextAsync();
+        alojamento = await context.Alojamentos
+            .AsNoTracking()
+            .Include(a => a.Hotel)
+            .FirstOrDefaultAsync(a => a.Id == Id);
+
+        if (alojamento is null)
+        {
+            NavigationManager.NavigateTo("/alojamentos");
+            return;
+        }
+
+        totalVendas = await context.ItensReserva.CountAsync(i => i.AlojamentoId == Id);
+    }
+
+    private async Task ApagarAlojamentoAsync()
+    {
+        if (alojamento is null) return;
+
+        erro = null;
+        aProcessar = true;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var alojDb = await context.Alojamentos
+                .Include(a => a.Categorias)
+                .FirstOrDefaultAsync(a => a.Id == alojamento.Id);
+
+            if (alojDb is null)
+            {
+                NavigationManager.NavigateTo("/alojamentos");
+                return;
+            }
+
+            // Validação definitiva no servidor: impedir eliminação se já teve vendas/reservas
+            totalVendas = await context.ItensReserva.CountAsync(i => i.AlojamentoId == alojDb.Id);
+            if (!PodeApagar)
+            {
+                erro = "Este alojamento já possui vendas/reservas associadas e não pode ser apagado.";
+                return;
+            }
+
+            var imagemAntiga = alojDb.Imagem;
+            alojDb.Categorias.Clear();
+            context.Alojamentos.Remove(alojDb);
+            await context.SaveChangesAsync();
+
+            Imagens.Apagar(imagemAntiga);
+            NavigationManager.NavigateTo("/alojamentos");
+        }
+        catch (DbUpdateException)
+        {
+            erro = "Não foi possível apagar o alojamento devido a registos associados na base de dados.";
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+
+    private async Task InativarAlojamentoAsync()
+    {
+        if (alojamento is null) return;
+
+        erro = null;
+        aProcessar = true;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var alojDb = await context.Alojamentos.FindAsync(alojamento.Id);
+            if (alojDb is not null)
+            {
+                alojDb.Ativo = false;
+                await context.SaveChangesAsync();
+            }
+
+            NavigationManager.NavigateTo("/alojamentos");
+        }
+        catch (DbUpdateException)
+        {
+            erro = "Não foi possível inativar o alojamento. Tente novamente.";
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+}
