@@ -3,9 +3,11 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using RESTfulAPI.Data;
+using RESTfulAPI.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +17,11 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(connectionString));
+
+// Repositórios de Catálogo (Pessoa A)
+builder.Services.AddScoped<IHotelRepository, HotelRepository>();
+builder.Services.AddScoped<ICategoriaRepository, CategoriaRepository>();
+builder.Services.AddScoped<IAlojamentoRepository, AlojamentoRepository>();
 
 // Identity ligado à mesma BD (sem cookies, porque a API usa JWT)
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
@@ -95,6 +102,18 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Expor as imagens carregadas no Backoffice (MyHotels/wwwroot/img) em /img para Web e MAUI via API / Dev Tunnel
+var pastaImagensBackoffice = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "MyHotels", "wwwroot", "img"));
+if (Directory.Exists(pastaImagensBackoffice))
+{
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(pastaImagensBackoffice),
+        RequestPath = "/img"
+    });
+}
+
 app.UseCors("AllowAll");
 app.UseAuthentication();
 app.UseAuthorization();
