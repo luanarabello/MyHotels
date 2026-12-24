@@ -2,9 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MyHotels.Entities;
 
-/// <summary>
-/// Representa uma categoria (ou subcategoria) para classificar alojamentos.
-/// </summary>
 public class Categoria
 {
     public int Id { get; set; }
@@ -13,12 +10,13 @@ public class Categoria
     [StringLength(100, ErrorMessage = "O nome não pode ter mais de {1} caracteres.")]
     public string Nome { get; set; } = string.Empty;
 
-    public int Ordem { get; set; } = 0;
+    [Range(1, int.MaxValue, ErrorMessage = "A ordem de apresentação deve ser igual ou superior a 1.")]
+    public int Ordem { get; set; } = 1;
 
     [StringLength(200)]
     public string? Imagem { get; set; }
 
-    // Auto-referência opcional para suportar subcategorias (0..1 : N)
+    // Auto-referência opcional para suportar subcategorias
     public int? CategoriaPaiId { get; set; }
     public Categoria? CategoriaPai { get; set; }
     public ICollection<Categoria> Subcategorias { get; set; } = new List<Categoria>();

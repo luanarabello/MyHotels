@@ -47,8 +47,8 @@ else
                         </div>
 
                         <div class="col-md-3">
-                            <label for="ordem" class="form-label">Ordem de apresentação</label>
-                            <InputNumber id="ordem" @bind-Value="Categoria.Ordem" class="form-control" />
+                            <label for="ordem" class="form-label">Ordem de apresentação <span class="text-danger">*</span></label>
+                            <InputNumber id="ordem" @bind-Value="Categoria.Ordem" class="form-control" min="1" />
                             <ValidationMessage For="() => Categoria.Ordem" class="text-danger small" />
                         </div>
 
