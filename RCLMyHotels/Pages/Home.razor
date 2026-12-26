@@ -1,0 +1,482 @@
+@page "/"
+@page "/catalogo"
+
+@inject ICatalogoService CatalogoService
+@inject ICarrinhoService CarrinhoService
+
+<PageTitle>MyHotels — Catálogo de Alojamentos</PageTitle>
+
+<div class="mh-template-page">
+    @if (aCarregarInicial)
+    {
+        <div class="mh-stage text-center justify-content-center align-items-center text-muted">
+            <div class="spinner-border text-primary mb-2" role="status"></div>
+            <div>A carregar catálogo MyHotels...</div>
+        </div>
+    }
+    else
+    {
+        @* ==============================================================
+           FRISO 1 — FAIXA SUPERIOR AZUL DE HOTÉIS / APARTHOTEIS
+           (Esquema obrigatório da Secção 6 do Enunciado)
+           ============================================================== *@
+        <section class="mh-top-strip" aria-label="Friso de Hotéis e Aparthoteis">
+            <button type="button"
+                    class="mh-strip-arrow"
+                    title="Anterior"
+                    disabled="@(indiceHoteis <= 0)"
+                    @onclick="() => MoverSliderHoteis(-1)">
+                ‹
+            </button>
+
+            <div class="mh-top-strip-track">
+                @if (indiceHoteis == 0)
+                {
+                    <button type="button"
+                            class="mh-blue-tile @(hotelSelecionadoId is null ? "active" : "")"
+                            @onclick="() => SelecionarHotelAsync(null)">
+                        <span class="mh-blue-tile-title">Todos</span>
+                        <img src="@ImagemPlaceholder" alt="Todos os Hotéis" class="mh-blue-tile-img" />
+                        <span class="mh-blue-tile-badge">@hoteis.Count</span>
+                    </button>
+                }
+
+                @foreach (var hotel in hoteis.Skip(indiceHoteis))
+                {
+                    var selecionado = hotelSelecionadoId == hotel.Id;
+                    <button type="button"
+                            class="mh-blue-tile @(selecionado ? "active" : "")"
+                            @onclick="() => SelecionarHotelAsync(hotel.Id)">
+                        <span class="mh-blue-tile-title" title="@hotel.Nome">@hotel.Nome</span>
+                        <img src="@ObterImagem(hotel.Imagem)" alt="@hotel.Nome" class="mh-blue-tile-img" />
+                        <span class="mh-blue-tile-badge">@hotel.Estrelas★ · @hotel.Localizacao</span>
+                    </button>
+                }
+            </div>
+
+            <button type="button"
+                    class="mh-strip-arrow"
+                    title="Seguinte"
+                    disabled="@(indiceHoteis >= Math.Max(0, hoteis.Count - 1))"
+                    @onclick="() => MoverSliderHoteis(1)">
+                ›
+            </button>
+        </section>
+
+        @* ==============================================================
+           FRISO 2 — CATEGORIAS, SUBCATEGORIAS & FILTROS RÁPIDOS
+           ============================================================== *@
+        <section class="mh-cat-strip" aria-label="Friso de Categorias e Subcategorias">
+            <div class="mh-cat-strip-row">
+                <div class="mh-cat-track">
+                    <button type="button"
+                            class="mh-cat-pill @(categoriaPaiSelecionadaId is null && categoriaAtivaId is null ? "active" : "")"
+                            @onclick="() => SelecionarCategoriaPrincipalAsync(null)">
+                        Todas as Categorias
+                    </button>
+
+                    @foreach (var cat in CategoriasPrincipais)
+                    {
+                        var ativa = categoriaPaiSelecionadaId == cat.Id;
+                        <button type="button"
+                                class="mh-cat-pill @(ativa ? "active" : "")"
+                                @onclick="() => SelecionarCategoriaPrincipalAsync(cat.Id)">
+                            @cat.Nome
+                        </button>
+                    }
+                </div>
+
+                <div class="mh-mini-filters">
+                    <select class="form-select form-select-sm" aria-label="Filtrar por localização" @onchange="AoMudarLocalizacaoAsync" value="@filtroLocalizacao">
+                        <option value="">Localização</option>
+                        @foreach (var loc in LocalizacoesDisponiveis)
+                        {
+                            <option value="@loc">@loc</option>
+                        }
+                    </select>
+
+                    <select class="form-select form-select-sm" aria-label="Filtrar por estrelas" @onchange="AoMudarEstrelasAsync" value="@(filtroEstrelas?.ToString() ?? string.Empty)">
+                        <option value="">Estrelas</option>
+                        @for (var e = 5; e >= 1; e--)
+                        {
+                            <option value="@e">@e ★</option>
+                        }
+                    </select>
+
+                    @if (TemFiltrosAtivos)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2" @onclick="LimparFiltrosAsync">
+                            Limpar
+                        </button>
+                    }
+                </div>
+            </div>
+
+            @if (SubcategoriasAtuais.Any())
+            {
+                <div class="mh-subcat-row" aria-label="Subcategorias">
+                    <button type="button"
+                            class="mh-subcat-pill @(categoriaAtivaId == categoriaPaiSelecionadaId ? "active" : "")"
+                            @onclick="() => SelecionarSubcategoriaAsync(categoriaPaiSelecionadaId)">
+                        Todas em @NomeCategoriaPaiSelecionada
+                    </button>
+
+                    @foreach (var sub in SubcategoriasAtuais)
+                    {
+                        <button type="button"
+                                class="mh-subcat-pill @(categoriaAtivaId == sub.Id ? "active" : "")"
+                                @onclick="() => SelecionarSubcategoriaAsync(sub.Id)">
+                            @sub.Nome
+                        </button>
+                    }
+                </div>
+            }
+        </section>
+
+        @* ==============================================================
+           PALCO CREME PRINCIPAL: FRISO 3 (ALOJAMENTOS) + "A NOSSA SUGESTÃO"
+           ============================================================== *@
+        <div class="mh-stage">
+            @if (!string.IsNullOrEmpty(mensagemCarrinhoSucesso))
+            {
+                <div class="alert alert-success alert-dismissible fade show d-flex flex-wrap justify-content-between align-items-center gap-2 mb-0" role="alert">
+                    <span>@mensagemCarrinhoSucesso</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <a href="/carrinho" class="btn btn-sm btn-success">Ver Carrinho</a>
+                        <button type="button" class="btn-close position-static" @onclick="() => mensagemCarrinhoSucesso = null" aria-label="Fechar"></button>
+                    </div>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(mensagemCarrinhoErro))
+            {
+                <div class="alert alert-warning alert-dismissible fade show d-flex flex-wrap justify-content-between align-items-center gap-2 mb-0" role="alert">
+                    <span>@mensagemCarrinhoErro</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <a href="/carrinho" class="btn btn-sm btn-outline-dark">Ir ao Carrinho</a>
+                        <button type="button" class="btn-close position-static" @onclick="() => mensagemCarrinhoErro = null" aria-label="Fechar"></button>
+                    </div>
+                </div>
+            }
+
+            <section aria-label="Friso de Alojamentos">
+                @if (aCarregarAlojamentos)
+                {
+                    <div class="text-center py-5 text-muted">
+                        <em>A atualizar alojamentos...</em>
+                    </div>
+                }
+                else if (!alojamentos.Any())
+                {
+                    <div class="alert alert-info text-center my-4">
+                        Não foram encontrados alojamentos com os filtros selecionados.
+                    </div>
+                }
+                else
+                {
+                    <div class="mh-showcase-shell">
+                        <button type="button"
+                                class="mh-stage-arrow"
+                                title="Anterior"
+                                disabled="@(indiceAlojamentos <= 0)"
+                                @onclick="() => MoverSliderAlojamentos(-1)">
+                            ‹
+                        </button>
+
+                        <div class="mh-showcase-track">
+                            @foreach (var aloj in alojamentos.Skip(indiceAlojamentos))
+                            {
+                                var reservavel = IsReservavel(aloj);
+                                <article class="mh-showcase-item">
+                                    <div class="mh-showcase-top">
+                                        <a href="@($"/alojamento/{aloj.Id}")" class="mh-showcase-heading">
+                                            @aloj.Nome — @aloj.PrecoFinal.ToString("C")/noite
+                                        </a>
+                                    </div>
+
+                                    <div class="mh-showcase-media">
+                                        <a href="@($"/alojamento/{aloj.Id}")" class="w-100">
+                                            <img src="@ObterImagem(aloj.Imagem)" alt="@aloj.Nome" class="mh-showcase-img" />
+                                        </a>
+                                        @if (aloj.ModoDisponibilizacao?.ParaReserva == false)
+                                        {
+                                            <span class="mh-showcase-status badge bg-secondary">Apenas Listagem</span>
+                                        }
+                                        else if (reservavel)
+                                        {
+                                            <span class="mh-showcase-status badge bg-success">@aloj.Stock disp.</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="mh-showcase-status badge bg-warning text-dark">Indisponível</span>
+                                        }
+                                    </div>
+
+                                    <div class="mh-showcase-bottom">
+                                        <div class="mh-showcase-meta">
+                                            <div class="fw-semibold text-dark">
+                                                @(aloj.Hotel?.Nome ?? "MyHotels")
+                                                @if (aloj.Hotel is not null)
+                                                {
+                                                    <span class="mh-stars ms-1">@(new string('★', aloj.Hotel.Estrelas))</span>
+                                                }
+                                            </div>
+                                            <div>
+                                                @(aloj.Hotel?.Localizacao ?? "") · Até @aloj.CapacidadePessoas pessoa(s)
+                                            </div>
+                                        </div>
+
+                                        <div class="mh-icon-actions">
+                                            <a href="@($"/alojamento/{aloj.Id}")"
+                                               class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1"
+                                               title="Ver características e detalhes">
+                                                Detalhes
+                                            </a>
+
+                                            @if (reservavel)
+                                            {
+                                                <button type="button"
+                                                        class="mh-cart-btn"
+                                                        title="Adicionar ao carrinho de reservas"
+                                                        @onclick="() => AdicionarAoCarrinhoRapido(aloj)">
+                                                    🛒 Reservar
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button"
+                                                        class="mh-cart-btn"
+                                                        disabled
+                                                        title="Apenas listagem / indisponível">
+                                                    Consulta
+                                                </button>
+                                            }
+                                        </div>
+                                    </div>
+                                </article>
+                            }
+                        </div>
+
+                        <button type="button"
+                                class="mh-stage-arrow"
+                                title="Seguinte"
+                                disabled="@(indiceAlojamentos >= Math.Max(0, alojamentos.Count - 1))"
+                                @onclick="() => MoverSliderAlojamentos(1)">
+                            ›
+                        </button>
+                    </div>
+
+                    @if (alojamentos.Count > 1)
+                    {
+                        <div class="mh-dots" aria-label="Indicador de posição dos alojamentos">
+                            @for (var i = 0; i < alojamentos.Count; i++)
+                            {
+                                var idx = i;
+                                <button type="button"
+                                        class="mh-dot @(indiceAlojamentos == idx ? "active" : "")"
+                                        title="@alojamentos[idx].Nome"
+                                        @onclick="() => indiceAlojamentos = idx">
+                                </button>
+                            }
+                        </div>
+                    }
+                }
+            </section>
+
+            @* ==============================================================
+               RODAPÉ DO PALCO — "A NOSSA SUGESTÃO" (DESTAQUE ALEATÓRIO)
+               ============================================================== *@
+            @if (destaque is not null)
+            {
+                <section class="mh-sugestao-bar" aria-label="A nossa sugestão">
+                    <a href="@($"/alojamento/{destaque.Id}")">
+                        <img src="@ObterImagem(destaque.Imagem)" alt="@destaque.Nome" class="mh-sugestao-img" />
+                    </a>
+
+                    <div class="mh-sugestao-text">
+                        <span class="mh-sugestao-label">A nossa sugestão:</span>
+                        <a href="@($"/alojamento/{destaque.Id}")" class="mh-sugestao-link">
+                            @destaque.Nome · @destaque.PrecoFinal.ToString("C")/noite
+                        </a>
+                        @if (destaque.Hotel is not null)
+                        {
+                            <span class="small text-muted">
+                                (@destaque.Hotel.Nome, @destaque.Hotel.Localizacao <span class="mh-stars">@(new string('★', destaque.Hotel.Estrelas))</span>)
+                            </span>
+                        }
+                    </div>
+
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary rounded-pill"
+                            disabled="@aCarregarDestaque"
+                            @onclick="CarregarNovoDestaqueAsync"
+                            title="Mostrar outra sugestão aleatória">
+                        @(aCarregarDestaque ? "..." : "↻ Outra")
+                    </button>
+                </section>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private const string ImagemPlaceholder = "_content/RCLMyHotels/img/placeholder.svg";
+
+    private List<Hotel> hoteis = [];
+    private List<Categoria> categorias = [];
+    private List<Alojamento> alojamentos = [];
+    private Alojamento? destaque;
+
+    private bool aCarregarInicial = true;
+    private bool aCarregarAlojamentos;
+    private bool aCarregarDestaque;
+
+    private int? hotelSelecionadoId;
+    private int? categoriaPaiSelecionadaId;
+    private int? categoriaAtivaId;
+    private int? filtroEstrelas;
+    private string filtroLocalizacao = string.Empty;
+
+    private int indiceHoteis;
+    private int indiceAlojamentos;
+
+    private string? mensagemCarrinhoSucesso;
+    private string? mensagemCarrinhoErro;
+
+    private List<Categoria> CategoriasPrincipais =>
+        categorias.Where(c => c.CategoriaPaiId is null).OrderBy(c => c.Ordem).ThenBy(c => c.Nome).ToList();
+
+    private List<Categoria> SubcategoriasAtuais =>
+        categoriaPaiSelecionadaId is int paiId
+            ? categorias.Where(c => c.CategoriaPaiId == paiId).OrderBy(c => c.Ordem).ThenBy(c => c.Nome).ToList()
+            : [];
+
+    private string NomeCategoriaPaiSelecionada =>
+        categorias.FirstOrDefault(c => c.Id == categoriaPaiSelecionadaId)?.Nome ?? string.Empty;
+
+    private List<string> LocalizacoesDisponiveis =>
+        hoteis.Select(h => h.Localizacao)
+              .Where(l => !string.IsNullOrWhiteSpace(l))
+              .Distinct(StringComparer.OrdinalIgnoreCase)
+              .OrderBy(l => l)
+              .ToList();
+
+    private bool TemFiltrosAtivos =>
+        hotelSelecionadoId is not null ||
+        categoriaAtivaId is not null ||
+        filtroEstrelas is not null ||
+        !string.IsNullOrWhiteSpace(filtroLocalizacao);
+
+    protected override async Task OnInitializedAsync()
+    {
+        aCarregarInicial = true;
+
+        var tarefaHoteis = CatalogoService.ObterHoteisAsync();
+        var tarefaCategorias = CatalogoService.ObterCategoriasAsync();
+        var tarefaAlojamentos = CatalogoService.ObterAlojamentosAsync();
+        var tarefaDestaque = CatalogoService.ObterDestaqueAsync();
+
+        await Task.WhenAll(tarefaHoteis, tarefaCategorias, tarefaAlojamentos, tarefaDestaque);
+
+        hoteis = tarefaHoteis.Result;
+        categorias = tarefaCategorias.Result;
+        alojamentos = tarefaAlojamentos.Result;
+        destaque = tarefaDestaque.Result;
+
+        aCarregarInicial = false;
+    }
+
+    private async Task RecarregarAlojamentosAsync()
+    {
+        aCarregarAlojamentos = true;
+        indiceAlojamentos = 0;
+
+        alojamentos = await CatalogoService.ObterAlojamentosAsync(
+            hotelId: hotelSelecionadoId,
+            categoriaId: categoriaAtivaId,
+            estrelas: filtroEstrelas,
+            localizacao: string.IsNullOrWhiteSpace(filtroLocalizacao) ? null : filtroLocalizacao);
+
+        aCarregarAlojamentos = false;
+    }
+
+    private async Task SelecionarHotelAsync(int? hotelId)
+    {
+        hotelSelecionadoId = hotelId;
+        await RecarregarAlojamentosAsync();
+    }
+
+    private async Task SelecionarCategoriaPrincipalAsync(int? categoriaId)
+    {
+        categoriaPaiSelecionadaId = categoriaId;
+        categoriaAtivaId = categoriaId;
+        await RecarregarAlojamentosAsync();
+    }
+
+    private async Task SelecionarSubcategoriaAsync(int? categoriaId)
+    {
+        categoriaAtivaId = categoriaId;
+        await RecarregarAlojamentosAsync();
+    }
+
+    private async Task AoMudarLocalizacaoAsync(ChangeEventArgs e)
+    {
+        filtroLocalizacao = e.Value?.ToString() ?? string.Empty;
+        await RecarregarAlojamentosAsync();
+    }
+
+    private async Task AoMudarEstrelasAsync(ChangeEventArgs e)
+    {
+        filtroEstrelas = int.TryParse(e.Value?.ToString(), out var valor) ? valor : null;
+        await RecarregarAlojamentosAsync();
+    }
+
+    private async Task LimparFiltrosAsync()
+    {
+        hotelSelecionadoId = null;
+        categoriaPaiSelecionadaId = null;
+        categoriaAtivaId = null;
+        filtroEstrelas = null;
+        filtroLocalizacao = string.Empty;
+        indiceHoteis = 0;
+        await RecarregarAlojamentosAsync();
+    }
+
+    private async Task CarregarNovoDestaqueAsync()
+    {
+        aCarregarDestaque = true;
+        destaque = await CatalogoService.ObterDestaqueAsync();
+        aCarregarDestaque = false;
+    }
+
+    private void MoverSliderHoteis(int delta) =>
+        indiceHoteis = Math.Clamp(indiceHoteis + delta, 0, Math.Max(0, hoteis.Count - 1));
+
+    private void MoverSliderAlojamentos(int delta) =>
+        indiceAlojamentos = Math.Clamp(indiceAlojamentos + delta, 0, Math.Max(0, alojamentos.Count - 1));
+
+    private static bool IsReservavel(Alojamento aloj) =>
+        aloj.Ativo &&
+        aloj.Disponivel &&
+        aloj.Stock > 0 &&
+        (aloj.ModoDisponibilizacao?.ParaReserva ?? false);
+
+    private static string ObterImagem(string? url) =>
+        string.IsNullOrWhiteSpace(url) ? ImagemPlaceholder : url;
+
+    private void AdicionarAoCarrinhoRapido(Alojamento aloj)
+    {
+        mensagemCarrinhoSucesso = null;
+        mensagemCarrinhoErro = null;
+
+        var adicionado = CarrinhoService.AdicionarItem(aloj, 1);
+        if (adicionado)
+        {
+            mensagemCarrinhoSucesso = $"\"{aloj.Nome}\" foi adicionado ao seu carrinho de reservas!";
+        }
+        else
+        {
+            mensagemCarrinhoErro = "Não é possível misturar hotéis diferentes na mesma reserva. Finalize ou limpe o carrinho atual antes de escolher alojamentos de outro hotel.";
+        }
+    }
+}

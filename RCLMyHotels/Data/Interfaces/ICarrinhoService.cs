@@ -9,9 +9,7 @@ public interface ICarrinhoService
     int? HotelIdAtual { get; }
     decimal Total { get; }
 
-    /// <summary>
-    /// Adiciona um alojamento ao carrinho. Devolve false se pertencer a outro hotel diferente do atual.
-    /// </summary>
+    // Adiciona um alojamento ao carrinho e devolve false se pertencer a outro hotel diferente do myhotels
     bool AdicionarItem(Alojamento alojamento, int quantidade = 1);
     void AtualizarQuantidade(int alojamentoId, int quantidade);
     void RemoverItem(int alojamentoId);

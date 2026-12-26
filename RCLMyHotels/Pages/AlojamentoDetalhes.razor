@@ -1,0 +1,299 @@
+@page "/alojamento/{Id:int}"
+@page "/alojamentos/{Id:int}"
+
+@inject ICatalogoService CatalogoService
+@inject ICarrinhoService CarrinhoService
+@inject NavigationManager NavigationManager
+
+<PageTitle>@(alojamento?.Nome ?? "Detalhes do Alojamento") — MyHotels</PageTitle>
+
+<div class="mh-detail-page">
+    <div class="mb-3">
+        <a href="/" class="btn btn-outline-secondary btn-sm">← Voltar ao catálogo</a>
+    </div>
+
+    @if (aCarregar)
+    {
+        <div class="mh-detail-card text-center py-5 text-muted">
+            <div class="spinner-border text-primary mb-2" role="status"></div>
+            <div>A carregar detalhes do alojamento...</div>
+        </div>
+    }
+    else if (alojamento is null)
+    {
+        <div class="alert alert-warning">
+            Alojamento não encontrado ou indisponível no catálogo.
+            <a href="/" class="alert-link ms-2">Voltar à página inicial</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <img src="@ObterImagem(alojamento.Imagem)" alt="@alojamento.Nome" class="mh-detail-hero mb-3" />
+
+                <div class="mh-detail-card mb-3">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <h1 class="h3 fw-bold mb-0" style="color: var(--mh-primary);">@alojamento.Nome</h1>
+                        @if (alojamento.ModoDisponibilizacao?.ParaReserva == false)
+                        {
+                            <span class="badge bg-secondary">Apenas Listagem</span>
+                        }
+                        else if (IsReservavel)
+                        {
+                            <span class="badge bg-success">Disponível para Reserva</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning text-dark">Indisponível</span>
+                        }
+                    </div>
+
+                    @if (alojamento.Categorias.Any())
+                    {
+                        <div class="mh-room-tags mb-3">
+                            @foreach (var cat in alojamento.Categorias.OrderBy(c => c.Ordem).ThenBy(c => c.Nome))
+                            {
+                                <span class="mh-room-tag">@cat.Nome</span>
+                            }
+                        </div>
+                    }
+
+                    <p class="text-secondary mb-3">
+                        @(string.IsNullOrWhiteSpace(alojamento.Descricao)
+                            ? "Alojamento confortável equipado com todas as comodidades essenciais da cadeia MyHotels."
+                            : alojamento.Descricao)
+                    </p>
+
+                    <div class="row g-3 pt-2 border-top">
+                        <div class="col-sm-6">
+                            <div class="small text-muted">Capacidade máxima</div>
+                            <div class="fw-semibold">@alojamento.CapacidadePessoas pessoa(s)</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="small text-muted">Modalidade</div>
+                            <div class="fw-semibold">@(alojamento.ModoDisponibilizacao?.Nome ?? "Standard")</div>
+                            @if (!string.IsNullOrWhiteSpace(alojamento.ModoDisponibilizacao?.Detalhe))
+                            {
+                                <div class="small text-muted">@alojamento.ModoDisponibilizacao.Detalhe</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                @if (alojamento.Hotel is not null)
+                {
+                    <div class="mh-detail-card">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <h2 class="h5 fw-bold mb-0" style="color: var(--mh-primary);">
+                                @alojamento.Hotel.Nome
+                            </h2>
+                            <span class="mh-stars">@(new string('★', alojamento.Hotel.Estrelas)) (@alojamento.Hotel.Estrelas ★)</span>
+                        </div>
+                        <div class="small text-muted mb-2">
+                            <span class="badge bg-primary me-2">@alojamento.Hotel.Tipo</span>
+                            <span>@alojamento.Hotel.Localizacao</span>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(alojamento.Hotel.Descricao))
+                        {
+                            <p class="small text-secondary mb-0">@alojamento.Hotel.Descricao</p>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="col-lg-5">
+                <div class="mh-detail-card">
+                    <div class="small text-muted text-uppercase fw-semibold">Preço Final</div>
+                    <div class="d-flex align-items-baseline gap-2 mb-3">
+                        <span class="display-6 fw-bold" style="color: var(--mh-primary);">
+                            @alojamento.PrecoFinal.ToString("C")
+                        </span>
+                        <span class="text-muted">/ noite</span>
+                    </div>
+
+                    <div class="mb-3 pb-3 border-bottom">
+                        <div class="small text-muted mb-1">Disponibilidade</div>
+                        @if (alojamento.ModoDisponibilizacao?.ParaReserva == false)
+                        {
+                            <span class="badge bg-secondary">Apenas Listagem (sem reserva online)</span>
+                        }
+                        else if (IsReservavel)
+                        {
+                            <span class="badge bg-success">@alojamento.Stock unidade(s) disponível(eis)</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Sem stock / Indisponível</span>
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(mensagemSucesso))
+                    {
+                        <div class="alert alert-success" role="alert">
+                            <div class="mb-2">@mensagemSucesso</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="/carrinho" class="btn btn-sm btn-success">Ir para o Carrinho</a>
+                                <a href="/" class="btn btn-sm btn-outline-success">Continuar a Explorar</a>
+                            </div>
+                        </div>
+                    }
+
+                    @if (conflitoHotel)
+                    {
+                        <div class="alert alert-warning" role="alert">
+                            <div class="fw-semibold mb-1">Apenas 1 hotel por reserva</div>
+                            <p class="small mb-2">
+                                O seu carrinho já contém alojamentos de outro hotel. Cada reserva só pode incluir alojamentos de um único hotel ou aparthotel.
+                            </p>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="/carrinho" class="btn btn-sm btn-outline-dark">Ver Carrinho Atual</a>
+                                <button type="button" class="btn btn-sm btn-warning" @onclick="SubstituirCarrinhoEReservar">
+                                    Limpar carrinho e adicionar este
+                                </button>
+                            </div>
+                        </div>
+                    }
+
+                    @if (IsReservavel)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-muted">Quantidade de unidades</label>
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div class="mh-qty-control">
+                                    <button type="button"
+                                            disabled="@(quantidade <= 1)"
+                                            @onclick="() => AlterarQuantidade(-1)"
+                                            aria-label="Diminuir quantidade">
+                                        −
+                                    </button>
+                                    <span>@quantidade</span>
+                                    <button type="button"
+                                            disabled="@(quantidade >= alojamento.Stock)"
+                                            @onclick="() => AlterarQuantidade(1)"
+                                            aria-label="Aumentar quantidade">
+                                        +
+                                    </button>
+                                </div>
+                                <div class="text-end">
+                                    <div class="small text-muted">Subtotal / noite</div>
+                                    <div class="fw-bold" style="color: var(--mh-primary);">
+                                        @((alojamento.PrecoFinal * quantidade).ToString("C"))
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-primary btn-lg" @onclick="Reservar">
+                                Reservar (@quantidade @(quantidade == 1 ? "unidade" : "unidades"))
+                            </button>
+                            <a href="/carrinho" class="btn btn-outline-secondary">
+                                Ver Carrinho (@CarrinhoService.Itens.Sum(i => i.Quantidade))
+                            </a>
+                        </div>
+
+                        <p class="small text-muted mt-3 mb-0">
+                            Pode selecionar vários alojamentos do mesmo hotel antes de concluir a reserva. A autenticação só é pedida no checkout.
+                        </p>
+                    }
+                    else
+                    {
+                        <div class="alert alert-light border text-muted small mb-3">
+                            @if (alojamento.ModoDisponibilizacao?.ParaReserva == false)
+                            {
+                                <span>Este alojamento encontra-se em modo <strong>Apenas Listagem</strong> e não está disponível para reserva online.</span>
+                            }
+                            else
+                            {
+                                <span>Este alojamento encontra-se temporariamente sem disponibilidade para reserva.</span>
+                            }
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="button" class="btn btn-secondary btn-lg" disabled>
+                                Reserva Indisponível
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private const string ImagemPlaceholder = "_content/RCLMyHotels/img/placeholder.svg";
+
+    [Parameter]
+    public int Id { get; set; }
+
+    private Alojamento? alojamento;
+    private bool aCarregar = true;
+    private int quantidade = 1;
+    private int idCarregado = -1;
+
+    private string? mensagemSucesso;
+    private bool conflitoHotel;
+
+    private bool IsReservavel =>
+        alojamento is not null &&
+        alojamento.Ativo &&
+        alojamento.Disponivel &&
+        alojamento.Stock > 0 &&
+        (alojamento.ModoDisponibilizacao?.ParaReserva ?? false);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == idCarregado) return;
+        idCarregado = Id;
+
+        aCarregar = true;
+        quantidade = 1;
+        mensagemSucesso = null;
+        conflitoHotel = false;
+
+        alojamento = await CatalogoService.ObterAlojamentoPorIdAsync(Id);
+        aCarregar = false;
+    }
+
+    private void AlterarQuantidade(int delta)
+    {
+        if (alojamento is null) return;
+        quantidade = Math.Clamp(quantidade + delta, 1, Math.Max(1, alojamento.Stock));
+    }
+
+    private void Reservar()
+    {
+        if (alojamento is null || !IsReservavel) return;
+
+        mensagemSucesso = null;
+        conflitoHotel = false;
+
+        var adicionado = CarrinhoService.AdicionarItem(alojamento, quantidade);
+        if (adicionado)
+        {
+            mensagemSucesso = $"{quantidade} unidade(s) de \"{alojamento.Nome}\" adicionada(s) ao carrinho!";
+        }
+        else
+        {
+            conflitoHotel = true;
+        }
+    }
+
+    private void SubstituirCarrinhoEReservar()
+    {
+        if (alojamento is null || !IsReservavel) return;
+
+        CarrinhoService.Limpar();
+        conflitoHotel = false;
+
+        if (CarrinhoService.AdicionarItem(alojamento, quantidade))
+        {
+            mensagemSucesso = $"Carrinho substituído: {quantidade} unidade(s) de \"{alojamento.Nome}\" adicionada(s)!";
+        }
+    }
+
+    private static string ObterImagem(string? url) =>
+        string.IsNullOrWhiteSpace(url) ? ImagemPlaceholder : url;
+}

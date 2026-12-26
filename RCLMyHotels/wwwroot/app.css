@@ -1,23 +1,44 @@
+:root {
+    --mh-nav-start: #00b4d8;
+    --mh-nav-end: #0077b6;
+    --mh-tile-bg: #1e90e6;
+    --mh-tile-bg-hover: #1378c7;
+    --mh-primary: #0b2545;
+    --mh-primary-light: #1d5b96;
+    --mh-gold: #d48c1c;
+    --mh-stage-bg: #faefe0;
+    --mh-surface: #ffffff;
+    --mh-border: #e5d8c5;
+    --mh-text: #1e293b;
+    --mh-muted: #64748b;
+    --mh-shadow: 0 4px 14px rgba(11, 37, 69, 0.10);
+}
+
 html, body {
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    background-color: var(--mh-stage-bg);
+    color: var(--mh-text);
+    margin: 0;
+    padding: 0;
 }
 
 a, .btn-link {
-    color: #006bb7;
+    color: var(--mh-primary-light);
 }
 
 .btn-primary {
     color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
+    background-color: var(--mh-primary-light);
+    border-color: var(--mh-primary-light);
+}
+
+.btn-primary:hover, .btn-primary:focus {
+    background-color: var(--mh-primary);
+    border-color: var(--mh-primary);
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-.content {
-    padding-top: 1.1rem;
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem rgba(0, 150, 199, 0.35);
 }
 
 h1:focus {
@@ -42,10 +63,707 @@ h1:focus {
     color: white;
 }
 
-    .blazor-error-boundary::after {
-        content: "An error has occurred."
-    }
+.blazor-error-boundary::after {
+    content: "Ocorreu um erro inesperado.";
+}
 
 .darker-border-checkbox.form-check-input {
     border-color: #929292;
+}
+
+/* ==========================================================================
+   TEMPLATE OBRIGATÓRIO (SECÇÃO 6 DO ENUNCIADO) — BARRA SUPERIOR HORIZONTAL
+   Transforma o layout base de MyHotelsWeb e MyHotelsMAUI numa barra no topo
+   idêntica às figuras "Web", "Smartphone/Tablet" e "Windows Machine"
+   ========================================================================== */
+
+.page {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 100vh;
+    background-color: var(--mh-stage-bg);
+}
+
+.page > .sidebar {
+    width: 100% !important;
+    height: auto !important;
+    position: sticky !important;
+    top: 0;
+    z-index: 40;
+    background-image: linear-gradient(90deg, var(--mh-nav-start) 0%, #00a0cc 55%, var(--mh-nav-end) 100%) !important;
+    box-shadow: 0 2px 8px rgba(0, 58, 92, 0.18);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0.85rem;
+}
+
+.page > .sidebar .top-row {
+    background-color: transparent !important;
+    height: 3.1rem !important;
+    padding: 0 !important;
+    display: flex;
+    align-items: center;
+}
+
+.page > .sidebar .navbar-brand {
+    font-size: 1.3rem !important;
+    font-weight: 800;
+    font-style: italic;
+    color: #fff8dc !important;
+    letter-spacing: 0.02em;
+    text-shadow: 0 1px 3px rgba(0, 48, 87, 0.35);
+    margin: 0;
+}
+
+.page > .sidebar .nav-scrollable {
+    height: auto !important;
+    overflow: visible !important;
+}
+
+.page > .sidebar nav.flex-column {
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem;
+}
+
+.page > .sidebar .nav-item {
+    padding: 0.25rem 0.35rem !important;
+    margin: 0 !important;
+}
+
+.page > .sidebar .nav-item .nav-link {
+    height: 2.25rem !important;
+    line-height: 2.25rem !important;
+    padding: 0 0.7rem !important;
+    color: #ffffff !important;
+    font-weight: 600;
+    font-size: 0.88rem;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.page > .sidebar .nav-item a.active,
+.page > .sidebar .nav-item .nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+}
+
+/* Esconde a top-row default ("About") do template Blazor para manter só a barra do enunciado */
+.page > main > .top-row {
+    display: none !important;
+}
+
+.page > main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--mh-stage-bg);
+}
+
+.page > main > article.content {
+    padding: 0 !important;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+@media (max-width: 640.98px) {
+    .page > .sidebar {
+        padding: 0 0.5rem;
+    }
+
+    .page > .sidebar .nav-scrollable {
+        width: 100%;
+        padding-bottom: 0.5rem;
+    }
+
+    .page > .sidebar nav.flex-column {
+        flex-direction: column !important;
+        align-items: stretch;
+    }
+}
+
+/* ==========================================================================
+   PÁGINA INICIAL — ESQUEMA DO TEMPLATE OBRIGATÓRIO (SECÇÃO 6)
+   1. Friso Superior Azul (Hotéis)
+   2. Friso Fino de Categorias & Subcategorias
+   3. Palco Creme (#faefe0) com Friso Central de Alojamentos + Bolinhas
+   4. Rodapé "A nossa sugestão" (Destaque Aleatório)
+   ========================================================================== */
+
+.mh-template-page {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    background-color: var(--mh-stage-bg);
+}
+
+/* --- FRISO 1: Faixa Azul de Hotéis / Aparthoteis (igual ao friso superior do enunciado) --- */
+
+.mh-top-strip {
+    background: #ffffff;
+    border-bottom: 2px solid #d7e8f7;
+    padding: 0.35rem 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.mh-strip-arrow {
+    width: 32px;
+    height: 92px;
+    border: none;
+    border-radius: 6px;
+    background: rgba(14, 116, 194, 0.12);
+    color: var(--mh-primary);
+    font-size: 1.5rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.mh-strip-arrow:hover:not(:disabled) {
+    background: var(--mh-tile-bg);
+    color: #ffffff;
+}
+
+.mh-strip-arrow:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.mh-top-strip-track {
+    display: flex;
+    gap: 0.4rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    flex: 1;
+    scrollbar-width: none;
+}
+
+.mh-top-strip-track::-webkit-scrollbar {
+    display: none;
+}
+
+.mh-blue-tile {
+    flex: 1 0 185px;
+    max-width: 240px;
+    height: 96px;
+    scroll-snap-align: start;
+    position: relative;
+    background: linear-gradient(180deg, #1aa3e8 0%, var(--mh-tile-bg) 100%);
+    border: 3px solid transparent;
+    border-radius: 4px;
+    overflow: hidden;
+    padding: 0;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.14s ease, border-color 0.14s ease, filter 0.14s ease;
+}
+
+.mh-blue-tile:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+}
+
+.mh-blue-tile.active {
+    border-color: var(--mh-primary);
+    box-shadow: 0 0 0 2px #f59e0b inset;
+}
+
+.mh-blue-tile-title {
+    position: absolute;
+    top: 4px;
+    left: 7px;
+    right: 7px;
+    z-index: 2;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mh-blue-tile-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.88;
+    display: block;
+}
+
+.mh-blue-tile-badge {
+    position: absolute;
+    right: 6px;
+    bottom: 5px;
+    z-index: 2;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* --- FRISO 2: Categorias, Subcategorias & Mini Filtros --- */
+
+.mh-cat-strip {
+    background: #eef6fc;
+    border-bottom: 1px solid #d4e5f4;
+    padding: 0.45rem 0.85rem;
+}
+
+.mh-cat-strip-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.mh-cat-track {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex: 1;
+}
+
+.mh-cat-track::-webkit-scrollbar {
+    display: none;
+}
+
+.mh-cat-pill {
+    flex: 0 0 auto;
+    border: 1px solid #93c5fd;
+    background: #ffffff;
+    color: var(--mh-primary);
+    border-radius: 999px;
+    padding: 0.25rem 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+}
+
+.mh-cat-pill:hover {
+    background: #dbeafe;
+}
+
+.mh-cat-pill.active {
+    background: var(--mh-primary-light);
+    border-color: var(--mh-primary-light);
+    color: #ffffff;
+}
+
+.mh-subcat-row {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    overflow-x: auto;
+    margin-top: 0.4rem;
+    padding-top: 0.4rem;
+    border-top: 1px dashed #bfdbfe;
+}
+
+.mh-subcat-pill {
+    flex: 0 0 auto;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 999px;
+    padding: 0.18rem 0.72rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.mh-subcat-pill.active {
+    background: var(--mh-primary);
+    border-color: var(--mh-primary);
+    color: #ffffff;
+}
+
+.mh-mini-filters {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+}
+
+.mh-mini-filters .form-select {
+    width: auto;
+    font-size: 0.8rem;
+    padding-top: 0.2rem;
+    padding-bottom: 0.2rem;
+    border-radius: 999px;
+}
+
+/* --- PALCO CREME PRINCIPAL: FRISO 3 (ALOJAMENTOS) + "A NOSSA SUGESTÃO" --- */
+
+.mh-stage {
+    flex: 1;
+    background-color: var(--mh-stage-bg);
+    padding: 1.1rem 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.25rem;
+}
+
+.mh-showcase-shell {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.mh-stage-arrow {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid #e2cfa9;
+    background: rgba(255, 255, 255, 0.75);
+    color: var(--mh-primary);
+    font-size: 1.4rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.mh-stage-arrow:hover:not(:disabled) {
+    background: var(--mh-primary-light);
+    color: #ffffff;
+    border-color: var(--mh-primary-light);
+}
+
+.mh-stage-arrow:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.mh-showcase-track {
+    display: flex;
+    gap: 1.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    flex: 1;
+    padding: 0.35rem 0.25rem 0.6rem;
+    scrollbar-width: thin;
+    scrollbar-color: #d6c3a5 transparent;
+}
+
+/* Cada produto/alojamento diretamente sobre o palco creme, exatamente como no enunciado */
+.mh-showcase-item {
+    flex: 0 0 320px;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(212, 140, 28, 0.18);
+    border-radius: 14px;
+    padding: 0.75rem 0.9rem;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.mh-showcase-item:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: var(--mh-shadow);
+}
+
+.mh-showcase-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+}
+
+.mh-showcase-heading {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 0.98rem;
+    color: var(--mh-primary);
+    text-decoration: none;
+    line-height: 1.25;
+}
+
+.mh-showcase-heading:hover {
+    color: var(--mh-primary-light);
+    text-decoration: underline;
+}
+
+.mh-showcase-media {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.55rem;
+}
+
+.mh-showcase-img {
+    width: 100%;
+    height: 165px;
+    object-fit: cover;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(11, 37, 69, 0.12);
+    display: block;
+}
+
+.mh-showcase-status {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 999px;
+}
+
+.mh-showcase-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: auto;
+}
+
+.mh-showcase-meta {
+    font-size: 0.78rem;
+    color: var(--mh-muted);
+    line-height: 1.3;
+}
+
+.mh-stars {
+    color: var(--mh-gold);
+    font-weight: 700;
+}
+
+.mh-icon-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+.mh-cart-btn {
+    border: 1px solid var(--mh-primary-light);
+    background: var(--mh-primary-light);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 0.28rem 0.7rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    transition: background-color 0.15s ease;
+}
+
+.mh-cart-btn:hover {
+    background: var(--mh-primary);
+    border-color: var(--mh-primary);
+}
+
+.mh-cart-btn:disabled {
+    background: #94a3b8;
+    border-color: #94a3b8;
+    cursor: not-allowed;
+}
+
+.mh-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.35rem;
+}
+
+.mh-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: none;
+    padding: 0;
+    background: #cbb89d;
+    cursor: pointer;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.mh-dot.active {
+    background: var(--mh-primary);
+    transform: scale(1.25);
+}
+
+/* --- RODAPÉ "A NOSSA SUGESTÃO" (DESTAQUE ALEATÓRIO — IGUAL ÀS 3 FIGURAS DO ENUNCIADO) --- */
+
+.mh-sugestao-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 0.85rem 1.25rem;
+    border-top: 1px solid #ead9be;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 248, 232, 0.9) 50%, rgba(255, 255, 255, 0.35) 100%);
+    border-radius: 12px;
+}
+
+.mh-sugestao-img {
+    width: 115px;
+    height: 76px;
+    object-fit: cover;
+    border-radius: 10px;
+    box-shadow: 0 3px 10px rgba(11, 37, 69, 0.16);
+    flex-shrink: 0;
+}
+
+.mh-sugestao-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.55rem;
+}
+
+.mh-sugestao-label {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-style: italic;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--mh-gold);
+}
+
+.mh-sugestao-link {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-style: italic;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--mh-primary);
+    text-decoration: none;
+}
+
+.mh-sugestao-link:hover {
+    color: var(--mh-primary-light);
+    text-decoration: underline;
+}
+
+/* ==========================================================================
+   PÁGINA DE DETALHES DO ALOJAMENTO (e páginas internas da RCL)
+   ========================================================================== */
+
+.mh-detail-page {
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 2rem;
+}
+
+.mh-detail-hero {
+    width: 100%;
+    max-height: 380px;
+    object-fit: cover;
+    border-radius: 14px;
+    box-shadow: var(--mh-shadow);
+}
+
+.mh-detail-card {
+    background: var(--mh-surface);
+    border: 1px solid var(--mh-border);
+    border-radius: 14px;
+    padding: 1.35rem;
+    box-shadow: var(--mh-shadow);
+}
+
+.mh-room-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.mh-room-tag {
+    font-size: 0.76rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+}
+
+.mh-qty-control {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ffffff;
+}
+
+.mh-qty-control button {
+    border: none;
+    background: #f8fafc;
+    width: 38px;
+    height: 38px;
+    font-weight: 700;
+    color: var(--mh-primary);
+    cursor: pointer;
+}
+
+.mh-qty-control button:hover:not(:disabled) {
+    background: #e2e8f0;
+}
+
+.mh-qty-control button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.mh-qty-control span {
+    min-width: 44px;
+    text-align: center;
+    font-weight: 700;
+    color: var(--mh-primary);
+}
+
+/* --- Responsividade (Smartphone / Tablet / Windows Machine / Web) --- */
+
+@media (max-width: 768px) {
+    .mh-strip-arrow,
+    .mh-stage-arrow {
+        display: none;
+    }
+
+    .mh-blue-tile {
+        flex: 0 0 145px;
+        height: 82px;
+    }
+
+    .mh-showcase-item {
+        flex: 0 0 265px;
+    }
+
+    .mh-sugestao-label {
+        font-size: 1.1rem;
+    }
+
+    .mh-sugestao-link {
+        font-size: 1.05rem;
+    }
 }
