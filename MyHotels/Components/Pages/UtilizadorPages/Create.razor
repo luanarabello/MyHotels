@@ -1,0 +1,215 @@
+@page "/utilizadores/create"
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using MyHotels.Data
+
+@inject IServiceScopeFactory ScopeFactory
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager NavigationManager
+
+<PageTitle>Novo Utilizador — MyHotels</PageTitle>
+
+<h1>Novo Utilizador</h1>
+<hr />
+
+@if (!string.IsNullOrEmpty(mensagemErro))
+{
+    <div class="alert alert-danger" role="alert">@mensagemErro</div>
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <EditForm Model="modelo" OnValidSubmit="CriarUtilizadorAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" />
+
+            <fieldset disabled="@aGuardar">
+            <div class="mb-3">
+                <label class="form-label">Nome *</label>
+                <InputText class="form-control" @bind-Value="modelo.Nome" />
+                <ValidationMessage For="() => modelo.Nome" class="text-danger" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Apelido</label>
+                <InputText class="form-control" @bind-Value="modelo.Apelido" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Email *</label>
+                <InputText class="form-control" @bind-Value="modelo.Email" />
+                <ValidationMessage For="() => modelo.Email" class="text-danger" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Palavra-passe *</label>
+                <InputText type="password" class="form-control" @bind-Value="modelo.Password" />
+                <ValidationMessage For="() => modelo.Password" class="text-danger" />
+                <small class="text-muted">Mínimo 6 caracteres, com maiúscula, minúscula, número e símbolo.</small>
+            </div>
+
+            <div class="row g-2">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">NIF</label>
+                    <InputText class="form-control" @bind-Value="modelo.NIF" />
+                </div>
+                <div class="col-md-8 mb-3">
+                    <label class="form-label">Localidade</label>
+                    <InputText class="form-control" @bind-Value="modelo.Localidade" />
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Morada</label>
+                <InputText class="form-control" @bind-Value="modelo.Morada" />
+            </div>
+
+            <div class="row g-2">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Função (Role) *</label>
+                    <InputSelect class="form-select" @bind-Value="modelo.Role">
+                        @foreach (var role in RolesDisponiveis)
+                        {
+                            <option value="@role">@role</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Estado *</label>
+                    <InputSelect class="form-select" @bind-Value="modelo.Estado">
+                        <option value="Ativo">Ativo</option>
+                        <option value="Pendente">Pendente</option>
+                        <option value="Inativo">Inativo</option>
+                    </InputSelect>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    @(aGuardar ? "A guardar..." : "Criar Utilizador")
+                </button>
+                <a href="/utilizadores" class="btn btn-outline-secondary">Voltar</a>
+            </div>
+            </fieldset>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private readonly CriarUtilizadorModel modelo = new();
+    private bool isAdmin;
+    private bool aGuardar;
+    private string? mensagemErro;
+
+    private IEnumerable<string> RolesDisponiveis => isAdmin
+        ? AppConfig.Roles
+        : [AppConfig.RoleCliente, AppConfig.RoleFornecedor];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        isAdmin = authState.User.IsInRole(AppConfig.RoleAdmin);
+    }
+
+    private async Task CriarUtilizadorAsync()
+    {
+        mensagemErro = null;
+
+        if (!isAdmin && (modelo.Role == AppConfig.RoleAdmin || modelo.Role == AppConfig.RoleFuncionario))
+        {
+            mensagemErro = "Apenas Administradores podem criar contas de Administrador ou Funcionário.";
+            return;
+        }
+
+        aGuardar = true;
+        try
+        {
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+
+            if (!await roleManager.RoleExistsAsync(modelo.Role))
+            {
+                mensagemErro = $"A função '{modelo.Role}' não existe na base de dados.";
+                return;
+            }
+
+            var existente = await userManager.FindByEmailAsync(modelo.Email);
+            if (existente is not null)
+            {
+                mensagemErro = "Já existe um utilizador registado com esse email.";
+                return;
+            }
+
+            var novoUser = new ApplicationUser
+            {
+                UserName = modelo.Email.Trim(),
+                Email = modelo.Email.Trim(),
+                EmailConfirmed = modelo.Estado == "Ativo",
+                Nome = modelo.Nome.Trim(),
+                Apelido = string.IsNullOrWhiteSpace(modelo.Apelido) ? null : modelo.Apelido.Trim(),
+                NIF = string.IsNullOrWhiteSpace(modelo.NIF) ? null : modelo.NIF.Trim(),
+                Morada = string.IsNullOrWhiteSpace(modelo.Morada) ? null : modelo.Morada.Trim(),
+                Localidade = string.IsNullOrWhiteSpace(modelo.Localidade) ? null : modelo.Localidade.Trim(),
+                Estado = modelo.Estado,
+                DataRegisto = DateTime.UtcNow
+            };
+
+            var createResult = await userManager.CreateAsync(novoUser, modelo.Password);
+            if (!createResult.Succeeded)
+            {
+                mensagemErro = string.Join(" ", createResult.Errors.Select(e => e.Description));
+                return;
+            }
+
+            var roleResult = await userManager.AddToRoleAsync(novoUser, modelo.Role);
+            if (!roleResult.Succeeded)
+            {
+                mensagemErro = string.Join(" ", roleResult.Errors.Select(e => e.Description));
+                return;
+            }
+
+            NavigationManager.NavigateTo("/utilizadores");
+        }
+        finally
+        {
+            aGuardar = false;
+        }
+    }
+
+    private sealed class CriarUtilizadorModel
+    {
+        [Required(ErrorMessage = "Indique o nome.")]
+        [StringLength(100)]
+        public string Nome { get; set; } = string.Empty;
+
+        [StringLength(100)]
+        public string? Apelido { get; set; }
+
+        [Required(ErrorMessage = "Indique o email.")]
+        [EmailAddress(ErrorMessage = "Email inválido.")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Indique a palavra-passe.")]
+        [MinLength(6, ErrorMessage = "A palavra-passe deve ter pelo menos 6 caracteres.")]
+        public string Password { get; set; } = string.Empty;
+
+        [StringLength(20)]
+        public string? NIF { get; set; }
+
+        [StringLength(200)]
+        public string? Morada { get; set; }
+
+        [StringLength(100)]
+        public string? Localidade { get; set; }
+
+        [Required]
+        public string Role { get; set; } = AppConfig.RoleCliente;
+
+        [Required]
+        public string Estado { get; set; } = "Ativo";
+    }
+}

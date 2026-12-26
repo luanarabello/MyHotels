@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using RESTfulAPI.Data;
 using RESTfulAPI.Repositories;
+using RESTfulAPI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +23,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IHotelRepository, HotelRepository>();
 builder.Services.AddScoped<ICategoriaRepository, CategoriaRepository>();
 builder.Services.AddScoped<IAlojamentoRepository, AlojamentoRepository>();
+
+// Serviços e Repositório de Reservas (Pessoa B)
+builder.Services.AddScoped<PagamentoSimulado>();
+builder.Services.AddScoped<IReservaRepository, ReservaRepository>();
 
 // Identity ligado à mesma BD (sem cookies, porque a API usa JWT)
 builder.Services.AddIdentityCore<ApplicationUser>(options =>

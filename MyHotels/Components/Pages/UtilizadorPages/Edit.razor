@@ -1,0 +1,364 @@
+@page "/utilizadores/edit"
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@using System.ComponentModel.DataAnnotations
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using MyHotels.Data
+
+@inject IServiceScopeFactory ScopeFactory
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager NavigationManager
+
+<PageTitle>Editar Utilizador — MyHotels</PageTitle>
+
+<h1>Editar Utilizador</h1>
+<hr />
+
+@if (aCarregar)
+{
+    <p><em>A carregar dados do utilizador...</em></p>
+}
+else if (!string.IsNullOrEmpty(erroAcesso))
+{
+    <div class="alert alert-danger" role="alert">@erroAcesso</div>
+    <a href="/utilizadores" class="btn btn-outline-secondary">Voltar</a>
+}
+else
+{
+    @if (!string.IsNullOrEmpty(mensagemErro))
+    {
+        <div class="alert alert-danger" role="alert">@mensagemErro</div>
+    }
+
+    <div class="row">
+        <div class="col-md-6">
+            <EditForm Model="modelo" OnValidSubmit="GuardarAlteracoesAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="text-danger" />
+
+                <fieldset disabled="@aGuardar">
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="text" class="form-control" value="@modelo.Email" disabled />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Nome *</label>
+                    <InputText class="form-control" @bind-Value="modelo.Nome" />
+                    <ValidationMessage For="() => modelo.Nome" class="text-danger" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Apelido</label>
+                    <InputText class="form-control" @bind-Value="modelo.Apelido" />
+                </div>
+
+                <div class="row g-2">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">NIF</label>
+                        <InputText class="form-control" @bind-Value="modelo.NIF" />
+                    </div>
+                    <div class="col-md-8 mb-3">
+                        <label class="form-label">Localidade</label>
+                        <InputText class="form-control" @bind-Value="modelo.Localidade" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Morada</label>
+                    <InputText class="form-control" @bind-Value="modelo.Morada" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Estado</label>
+                    <InputSelect class="form-select" @bind-Value="modelo.Estado" disabled="@ehPropriaConta">
+                        <option value="Ativo">Ativo</option>
+                        <option value="Pendente">Pendente</option>
+                        <option value="Inativo">Inativo</option>
+                    </InputSelect>
+                    @if (ehPropriaConta)
+                    {
+                        <small class="text-muted">Não é possível desativar a própria conta.</small>
+                    }
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label d-block">Funções (Roles)</label>
+                    @foreach (var role in AppConfig.Roles)
+                    {
+                        var bloqueada = RoleBloqueada(role);
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   id="@($"role_{role}")"
+                                   checked="@rolesSelecionadas.Contains(role)"
+                                   disabled="@bloqueada"
+                                   @onchange="e => AlternarRole(role, (bool)(e.Value ?? false))" />
+                            <label class="form-check-label" for="@($"role_{role}")">
+                                @role
+                                @if (!isAdmin && (role == AppConfig.RoleAdmin || role == AppConfig.RoleFuncionario))
+                                {
+                                    <small class="text-muted">(apenas Administrador)</small>
+                                }
+                                else if (ehPropriaConta && role == AppConfig.RoleAdmin)
+                                {
+                                    <small class="text-muted">(não pode remover da própria conta)</small>
+                                }
+                            </label>
+                        </div>
+                    }
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        @(aGuardar ? "A guardar..." : "Guardar Alterações")
+                    </button>
+                    <a href="/utilizadores" class="btn btn-outline-secondary">Voltar</a>
+                </div>
+                </fieldset>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? Id { get; set; }
+
+    private EditarUtilizadorModel modelo = new();
+    private HashSet<string> rolesSelecionadas = new();
+    private HashSet<string> rolesOriginais = new();
+
+    private string? currentUserId;
+    private bool isAdmin;
+    private bool ehPropriaConta;
+    private bool aCarregar = true;
+    private bool aGuardar;
+    private string? idCarregado;
+    private string? erroAcesso;
+    private string? mensagemErro;
+
+    // OnParametersSetAsync (e não OnInitializedAsync): volta a carregar se o ?id= mudar
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == idCarregado && !aCarregar)
+        {
+            return;
+        }
+
+        idCarregado = Id;
+        erroAcesso = null;
+        mensagemErro = null;
+        aCarregar = true;
+
+        if (string.IsNullOrWhiteSpace(Id))
+        {
+            erroAcesso = "Identificador de utilizador inválido.";
+            aCarregar = false;
+            return;
+        }
+
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        currentUserId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        isAdmin = authState.User.IsInRole(AppConfig.RoleAdmin);
+        ehPropriaConta = Id == currentUserId;
+
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var user = await userManager.FindByIdAsync(Id);
+        if (user is null)
+        {
+            erroAcesso = "Utilizador não encontrado.";
+            aCarregar = false;
+            return;
+        }
+
+        var roles = await userManager.GetRolesAsync(user);
+        if (!isAdmin && (roles.Contains(AppConfig.RoleAdmin) || roles.Contains(AppConfig.RoleFuncionario)))
+        {
+            erroAcesso = "Apenas Administradores podem editar contas de Administrador ou Funcionário.";
+            aCarregar = false;
+            return;
+        }
+
+        modelo = new EditarUtilizadorModel
+        {
+            Id = user.Id,
+            Email = user.Email ?? user.UserName ?? string.Empty,
+            Nome = user.Nome,
+            Apelido = user.Apelido,
+            NIF = user.NIF,
+            Morada = user.Morada,
+            Localidade = user.Localidade,
+            Estado = user.Estado
+        };
+
+        rolesOriginais = roles.ToHashSet();
+        rolesSelecionadas = roles.ToHashSet();
+        aCarregar = false;
+    }
+
+    private bool RoleBloqueada(string role)
+    {
+        if (!isAdmin && (role == AppConfig.RoleAdmin || role == AppConfig.RoleFuncionario))
+        {
+            return true;
+        }
+
+        if (ehPropriaConta && role == AppConfig.RoleAdmin)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private void AlternarRole(string role, bool marcada)
+    {
+        if (RoleBloqueada(role))
+        {
+            return;
+        }
+
+        if (marcada)
+        {
+            rolesSelecionadas.Add(role);
+        }
+        else
+        {
+            rolesSelecionadas.Remove(role);
+        }
+    }
+
+    private async Task GuardarAlteracoesAsync()
+    {
+        mensagemErro = null;
+
+        if (ehPropriaConta && modelo.Estado != "Ativo")
+        {
+            mensagemErro = "Não é permitido desativar a própria conta.";
+            return;
+        }
+
+        if (rolesSelecionadas.Count == 0)
+        {
+            mensagemErro = "O utilizador deve ter pelo menos uma função atribuída.";
+            return;
+        }
+
+        aGuardar = true;
+        try
+        {
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+            var user = await userManager.FindByIdAsync(modelo.Id);
+            if (user is null)
+            {
+                mensagemErro = "Utilizador não encontrado.";
+                return;
+            }
+
+            var rolesAtuais = (await userManager.GetRolesAsync(user)).ToHashSet();
+            if (!isAdmin && (rolesAtuais.Contains(AppConfig.RoleAdmin) || rolesAtuais.Contains(AppConfig.RoleFuncionario)))
+            {
+                mensagemErro = "Não tem permissões para editar este utilizador.";
+                return;
+            }
+
+            // Validação server-side: só Admin pode atribuir/retirar Admin ou Funcionário
+            if (!isAdmin)
+            {
+                var alterouStaff = rolesSelecionadas.Contains(AppConfig.RoleAdmin) != rolesAtuais.Contains(AppConfig.RoleAdmin)
+                    || rolesSelecionadas.Contains(AppConfig.RoleFuncionario) != rolesAtuais.Contains(AppConfig.RoleFuncionario);
+                if (alterouStaff)
+                {
+                    mensagemErro = "Apenas Administradores podem atribuir ou retirar as funções Administrador e Funcionário.";
+                    return;
+                }
+            }
+
+            if (ehPropriaConta && rolesAtuais.Contains(AppConfig.RoleAdmin) && !rolesSelecionadas.Contains(AppConfig.RoleAdmin))
+            {
+                mensagemErro = "Não pode remover a função Administrador da própria conta.";
+                return;
+            }
+
+            user.Nome = modelo.Nome.Trim();
+            user.Apelido = string.IsNullOrWhiteSpace(modelo.Apelido) ? null : modelo.Apelido.Trim();
+            user.NIF = string.IsNullOrWhiteSpace(modelo.NIF) ? null : modelo.NIF.Trim();
+            user.Morada = string.IsNullOrWhiteSpace(modelo.Morada) ? null : modelo.Morada.Trim();
+            user.Localidade = string.IsNullOrWhiteSpace(modelo.Localidade) ? null : modelo.Localidade.Trim();
+            user.Estado = ehPropriaConta ? "Ativo" : modelo.Estado;
+
+            if (user.Estado == "Ativo")
+            {
+                user.EmailConfirmed = true;
+            }
+
+            var updateResult = await userManager.UpdateAsync(user);
+            if (!updateResult.Succeeded)
+            {
+                mensagemErro = string.Join(" ", updateResult.Errors.Select(e => e.Description));
+                return;
+            }
+
+            var rolesAdicionar = rolesSelecionadas.Except(rolesAtuais).ToList();
+            var rolesRemover = rolesAtuais.Except(rolesSelecionadas).ToList();
+
+            if (rolesAdicionar.Count > 0)
+            {
+                var addResult = await userManager.AddToRolesAsync(user, rolesAdicionar);
+                if (!addResult.Succeeded)
+                {
+                    mensagemErro = string.Join(" ", addResult.Errors.Select(e => e.Description));
+                    return;
+                }
+            }
+
+            if (rolesRemover.Count > 0)
+            {
+                var removeResult = await userManager.RemoveFromRolesAsync(user, rolesRemover);
+                if (!removeResult.Succeeded)
+                {
+                    mensagemErro = string.Join(" ", removeResult.Errors.Select(e => e.Description));
+                    return;
+                }
+            }
+
+            NavigationManager.NavigateTo("/utilizadores");
+        }
+        finally
+        {
+            aGuardar = false;
+        }
+    }
+
+    private sealed class EditarUtilizadorModel
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Indique o nome.")]
+        [StringLength(100)]
+        public string Nome { get; set; } = string.Empty;
+
+        [StringLength(100)]
+        public string? Apelido { get; set; }
+
+        [StringLength(20)]
+        public string? NIF { get; set; }
+
+        [StringLength(200)]
+        public string? Morada { get; set; }
+
+        [StringLength(100)]
+        public string? Localidade { get; set; }
+
+        [Required]
+        public string Estado { get; set; } = "Pendente";
+    }
+}

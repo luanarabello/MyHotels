@@ -1,0 +1,280 @@
+@page "/checkout"
+
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using RCLMyHotels.Data.Interfaces
+@using RCLMyHotels.Data.Services
+
+@inject ICarrinhoService CarrinhoService
+@inject IReservaService ReservaService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager NavigationManager
+
+<PageTitle>Checkout — MyHotels</PageTitle>
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Finalizar Reserva (Checkout)</h2>
+        <a href="/carrinho" class="btn btn-outline-secondary btn-sm">← Voltar ao Carrinho</a>
+    </div>
+
+    @if (aVerificarSessao)
+    {
+        <p><em>A preparar checkout...</em></p>
+    }
+    else if (reservaCriadaId.HasValue)
+    {
+        @* Ecrã de confirmação após a API devolver 201 Created *@
+        <div class="card border-success shadow-sm">
+            <div class="card-body p-4 text-center">
+                <h3 class="text-success mb-2">Reserva #@reservaCriadaId Confirmada!</h3>
+                <p class="mb-4">@mensagemSucesso</p>
+                <div class="d-flex justify-content-center gap-2 flex-wrap">
+                    <a href="/minhas-reservas" class="btn btn-primary">Ver Minhas Reservas</a>
+                    <a href="/" class="btn btn-outline-secondary">Voltar ao Catálogo</a>
+                </div>
+            </div>
+        </div>
+    }
+    else if (!estaAutenticado)
+    {
+        @* Cliente anónimo: redireciona para Login levando ?voltar=checkout sem perder o carrinho! *@
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="card-title mb-2">Inicie sessão para concluir a sua reserva</h4>
+                <p class="text-muted mb-4">
+                    O seu carrinho (@CarrinhoService.Itens.Sum(i => i.Quantidade) unidade(s)) está guardado e continuará pronto assim que entrar.
+                </p>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="/login?voltar=checkout" class="btn btn-primary">Iniciar Sessão</a>
+                    <a href="/registo" class="btn btn-outline-primary">Criar Conta de Cliente</a>
+                </div>
+            </div>
+        </div>
+    }
+    else if (CarrinhoService.Itens.Count == 0)
+    {
+        <div class="alert alert-warning">
+            O seu carrinho está vazio. <a href="/" class="alert-link">Escolha alojamentos primeiro</a>.
+        </div>
+    }
+    else
+    {
+        var noites = CalcularNoites();
+        var totalEstimado = CarrinhoService.Total * noites;
+        var hotelNome = CarrinhoService.Itens.FirstOrDefault()?.Alojamento.Hotel?.Nome;
+
+        @if (!string.IsNullOrWhiteSpace(mensagemErro))
+        {
+            <div class="alert alert-danger" role="alert">@mensagemErro</div>
+        }
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="card shadow-sm">
+                    <div class="card-body p-4">
+                        <EditForm Model="this" OnValidSubmit="ConfirmarReservaAsync">
+                            <fieldset disabled="@aProcessar">
+                                <h5 class="mb-3">1. Datas da Estadia</h5>
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Check-in *</label>
+                                        <InputDate class="form-control" @bind-Value="dataCheckIn" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Check-out *</label>
+                                        <InputDate class="form-control" @bind-Value="dataCheckOut" />
+                                    </div>
+                                </div>
+
+                                <hr />
+
+                                <h5 class="mb-3">2. Pagamento (Simulação)</h5>
+                                <div class="form-check mb-3">
+                                    <InputCheckbox class="form-check-input" id="pagarAgora" @bind-Value="pagarAgora" />
+                                    <label class="form-check-label" for="pagarAgora">
+                                        Efetuar pagamento simulado agora
+                                    </label>
+                                </div>
+
+                                @if (pagarAgora)
+                                {
+                                    <div class="bg-light border rounded p-3 mb-3">
+                                        <div class="mb-2">
+                                            <label class="form-label">Número de Cartão (teste simulado)</label>
+                                            <InputText class="form-control" @bind-Value="numeroCartao" placeholder="4242 4242 4242 4242" />
+                                        </div>
+
+                                        <div class="d-flex gap-2 flex-wrap mb-2">
+                                            <button type="button"
+                                                    class="btn btn-outline-success btn-sm"
+                                                    @onclick='() => numeroCartao = "4242 4242 4242 4242"'>
+                                                Usar cartão aprovado (4242...)
+                                            </button>
+                                            <button type="button"
+                                                    class="btn btn-outline-danger btn-sm"
+                                                    @onclick='() => numeroCartao = "4000 0000 0000 0002"'>
+                                                Usar cartão recusado (4000...)
+                                            </button>
+                                        </div>
+
+                                        <small class="text-muted">
+                                            Simulação académica: os dados do cartão nunca são armazenados na base de dados.
+                                        </small>
+                                    </div>
+                                }
+
+                                <button type="submit" class="btn btn-success btn-lg w-100 mt-2">
+                                    @if (aProcessar)
+                                    {
+                                        <span>A processar reserva...</span>
+                                    }
+                                    else
+                                    {
+                                        <span>@(pagarAgora ? $"Confirmar e Pagar ({totalEstimado:C2})" : $"Confirmar Reserva ({totalEstimado:C2})")</span>
+                                    }
+                                </button>
+                            </fieldset>
+                        </EditForm>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="card shadow-sm">
+                    <div class="card-body p-4">
+                        <h5 class="card-title mb-3">Resumo da Reserva</h5>
+                        <p class="mb-2">
+                            <strong>Hotel:</strong>
+                            @(string.IsNullOrWhiteSpace(hotelNome) ? $"Hotel #{CarrinhoService.HotelIdAtual}" : hotelNome)
+                        </p>
+                        <p class="mb-3 text-muted small">
+                            Estadia: <strong>@dataCheckIn.ToString("dd/MM/yyyy")</strong> → <strong>@dataCheckOut.ToString("dd/MM/yyyy")</strong>
+                            (@noites noite(s))
+                        </p>
+
+                        <ul class="list-group list-group-flush mb-3">
+                            @foreach (var item in CarrinhoService.Itens)
+                            {
+                                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-semibold">@item.Alojamento.Nome</div>
+                                        <small class="text-muted">
+                                            @item.Quantidade unid. × @item.Alojamento.PrecoFinal.ToString("C2") × @noites noite(s)
+                                        </small>
+                                    </div>
+                                    <strong>@((item.Subtotal * noites).ToString("C2"))</strong>
+                                </li>
+                            }
+                        </ul>
+
+                        <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                            <span class="fs-5">Total Estimado</span>
+                            <strong class="fs-4 text-success">@totalEstimado.ToString("C2")</strong>
+                        </div>
+                        <small class="text-muted d-block mt-2">
+                            O valor oficial é sempre recalculado e validado na RESTfulAPI com os preços da base de dados.
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private DateTime dataCheckIn = DateTime.Today.AddDays(1);
+    private DateTime dataCheckOut = DateTime.Today.AddDays(2);
+    private bool pagarAgora = true;
+    private string numeroCartao = "4242 4242 4242 4242";
+
+    private bool aVerificarSessao = true;
+    private bool estaAutenticado;
+    private bool aProcessar;
+    private string? mensagemErro;
+    private string? mensagemSucesso;
+    private int? reservaCriadaId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Restaura carrinho do armazenamento local antes de verificar se está vazio
+        if (CarrinhoService is CarrinhoService concreto)
+        {
+            await concreto.InicializarAsync();
+        }
+
+        // Verifica se o cliente tem um Token JWT válido no AuthenticationStateProvider
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        estaAutenticado = authState.User.Identity?.IsAuthenticated ?? false;
+        aVerificarSessao = false;
+    }
+
+    private int CalcularNoites()
+    {
+        return Math.Max(1, (dataCheckOut.Date - dataCheckIn.Date).Days);
+    }
+
+    private async Task ConfirmarReservaAsync()
+    {
+        mensagemErro = null;
+
+        if (dataCheckIn.Date < DateTime.Today)
+        {
+            mensagemErro = "A data de check-in não pode ser anterior a hoje.";
+            return;
+        }
+
+        if (dataCheckOut.Date <= dataCheckIn.Date)
+        {
+            mensagemErro = "A data de check-out deve ser posterior ao check-in.";
+            return;
+        }
+
+        if (CarrinhoService.HotelIdAtual is null || CarrinhoService.Itens.Count == 0)
+        {
+            mensagemErro = "O seu carrinho está vazio.";
+            return;
+        }
+
+        aProcessar = true;
+        try
+        {
+            // Monta o pedido DTO (sem ClienteId nem ValorTotal — a API define ambos com segurança!)
+            var request = new CriarReservaRequest
+            {
+                HotelId = CarrinhoService.HotelIdAtual.Value,
+                DataCheckIn = dataCheckIn.Date,
+                DataCheckOut = dataCheckOut.Date,
+                PagarAgora = pagarAgora,
+                Itens = CarrinhoService.Itens
+                    .Select(i => new ItemReservaRequest
+                    {
+                        AlojamentoId = i.Alojamento.Id,
+                        Quantidade = i.Quantidade
+                    })
+                    .ToList()
+            };
+
+            // Envia POST /api/reservas com Authorization: Bearer <JWT>
+            (bool Sucesso, string Mensagem, int? ReservaId) resultado =
+                ReservaService is ReservaService servicoConcreto && pagarAgora
+                    ? await servicoConcreto.CriarReservaComCartaoAsync(request, numeroCartao)
+                    : await ReservaService.CriarReservaAsync(request);
+
+            if (!resultado.Sucesso)
+            {
+                mensagemErro = resultado.Mensagem;
+                return;
+            }
+
+            // Reserva gravada com sucesso! Limpa o carrinho e mostra ecrã de confirmação
+            CarrinhoService.Limpar();
+            reservaCriadaId = resultado.ReservaId;
+            mensagemSucesso = resultado.Mensagem;
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+}

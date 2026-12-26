@@ -1,0 +1,148 @@
+@page "/registo"
+
+@using Microsoft.AspNetCore.Components.Forms
+@using RCLMyHotels.Data.Interfaces
+
+@inject IAuthService AuthService
+
+<PageTitle>Criar Conta — MyHotels</PageTitle>
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="card-title mb-1">Criar Conta de Cliente</h2>
+                    <p class="text-muted small mb-4">
+                        Após o registo, a sua conta ficará <strong>Pendente</strong> até ser aprovada por um funcionário no Backoffice.
+                    </p>
+
+                    @if (registoConcluido)
+                    {
+                        <div class="alert alert-success" role="alert">
+                            <h5 class="alert-heading">Registo efetuado!</h5>
+                            <p class="mb-0">@mensagemSucesso</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="/login" class="btn btn-primary">Ir para Login</a>
+                            <a href="/" class="btn btn-outline-secondary">Voltar ao Catálogo</a>
+                        </div>
+                    }
+                    else
+                    {
+                        @if (!string.IsNullOrWhiteSpace(mensagemErro))
+                        {
+                            <div class="alert alert-danger" role="alert">@mensagemErro</div>
+                        }
+
+                        <EditForm Model="modelo" OnValidSubmit="RegistarAsync">
+                            <DataAnnotationsValidator />
+                            <ValidationSummary class="text-danger small" />
+
+                            <fieldset disabled="@aProcessar">
+                                <div class="row g-2">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Nome *</label>
+                                        <InputText class="form-control" @bind-Value="modelo.Nome" />
+                                        <ValidationMessage For="() => modelo.Nome" class="text-danger small" />
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Apelido</label>
+                                        <InputText class="form-control" @bind-Value="modelo.Apelido" />
+                                    </div>
+                                </div>
+
+                                <div class="row g-2">
+                                    <div class="col-md-5 mb-3">
+                                        <label class="form-label">NIF *</label>
+                                        <InputText class="form-control" @bind-Value="modelo.NIF" placeholder="123456789" />
+                                        <ValidationMessage For="() => modelo.NIF" class="text-danger small" />
+                                    </div>
+                                    <div class="col-md-7 mb-3">
+                                        <label class="form-label">Localidade</label>
+                                        <InputText class="form-control" @bind-Value="modelo.Localidade" />
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Morada</label>
+                                    <InputText class="form-control" @bind-Value="modelo.Morada" />
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Email *</label>
+                                    <InputText class="form-control" @bind-Value="modelo.Email" placeholder="nome@exemplo.pt" />
+                                    <ValidationMessage For="() => modelo.Email" class="text-danger small" />
+                                </div>
+
+                                <div class="row g-2">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Palavra-passe *</label>
+                                        <InputText type="password" class="form-control" @bind-Value="modelo.Password" />
+                                        <ValidationMessage For="() => modelo.Password" class="text-danger small" />
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Confirmar Palavra-passe *</label>
+                                        <InputText type="password" class="form-control" @bind-Value="confirmarPassword" />
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary w-100">
+                                    @(aProcessar ? "A registar..." : "Criar Conta")
+                                </button>
+                            </fieldset>
+                        </EditForm>
+
+                        <hr class="my-4" />
+                        <p class="text-center mb-0 small">
+                            Já tem conta? <a href="/login">Iniciar Sessão</a>
+                        </p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private RegistoClienteModel modelo = new();
+    private string confirmarPassword = string.Empty;
+
+    private bool aProcessar;
+    private bool registoConcluido;
+    private string? mensagemErro;
+    private string? mensagemSucesso;
+
+    private async Task RegistarAsync()
+    {
+        mensagemErro = null;
+
+        // Validação simples antes de chamar a API: confirmar que as duas passwords coincidem
+        if (modelo.Password != confirmarPassword)
+        {
+            mensagemErro = "As palavras-passe não coincidem.";
+            return;
+        }
+
+        aProcessar = true;
+        try
+        {
+            // Chama POST /api/auth/register (cria cliente no estado "Pendente")
+            var resultado = await AuthService.RegistoClienteAsync(modelo);
+
+            if (!resultado.Sucesso)
+            {
+                mensagemErro = resultado.Mensagem ?? "Não foi possível efetuar o registo.";
+                return;
+            }
+
+            registoConcluido = true;
+            mensagemSucesso = resultado.Mensagem
+                ?? "Registo efetuado com sucesso! Aguarde aprovação no Backoffice para iniciar sessão.";
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+}

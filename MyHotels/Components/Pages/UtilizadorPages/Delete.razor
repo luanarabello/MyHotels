@@ -1,0 +1,240 @@
+@page "/utilizadores/delete"
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+
+@inject IServiceScopeFactory ScopeFactory
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager NavigationManager
+
+<PageTitle>Apagar Utilizador — MyHotels</PageTitle>
+
+<h1>Apagar Utilizador</h1>
+<hr />
+
+@if (aCarregar)
+{
+    <p><em>A carregar...</em></p>
+}
+else if (!string.IsNullOrEmpty(erroAcesso))
+{
+    <div class="alert alert-danger" role="alert">@erroAcesso</div>
+    <a href="/utilizadores" class="btn btn-outline-secondary">Voltar</a>
+}
+else if (utilizador is not null)
+{
+    @if (!string.IsNullOrEmpty(mensagemErro))
+    {
+        <div class="alert alert-danger" role="alert">@mensagemErro</div>
+    }
+
+    <dl class="row">
+        <dt class="col-sm-3">Nome</dt>
+        <dd class="col-sm-9">@($"{utilizador.Nome} {utilizador.Apelido}".Trim())</dd>
+
+        <dt class="col-sm-3">Email</dt>
+        <dd class="col-sm-9">@utilizador.Email</dd>
+
+        <dt class="col-sm-3">Estado</dt>
+        <dd class="col-sm-9">@utilizador.Estado</dd>
+
+        <dt class="col-sm-3">Funções</dt>
+        <dd class="col-sm-9">@string.Join(", ", roles)</dd>
+    </dl>
+
+    @if (totalReservas > 0)
+    {
+        <div class="alert alert-warning" role="alert">
+            Este utilizador tem <strong>@totalReservas reserva(s)</strong> associada(s) e não pode ser apagado fisicamente para preservar o histórico.
+            Em alternativa, pode <strong>inativar a conta</strong>.
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-warning" disabled="@aProcessar" @onclick="InativarContaAsync">
+                Inativar Conta
+            </button>
+            <a href="/utilizadores" class="btn btn-outline-secondary">Voltar</a>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-danger" role="alert">
+            Tem a certeza que pretende apagar permanentemente este utilizador?
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-danger" disabled="@aProcessar" @onclick="ApagarUtilizadorAsync">
+                Confirmar Eliminação
+            </button>
+            <a href="/utilizadores" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? Id { get; set; }
+
+    private ApplicationUser? utilizador;
+    private List<string> roles = new();
+    private int totalReservas;
+
+    private string? currentUserId;
+    private bool isAdmin;
+    private bool aCarregar = true;
+    private bool aProcessar;
+    private string? idCarregado;
+    private string? erroAcesso;
+    private string? mensagemErro;
+
+    // OnParametersSetAsync (e não OnInitializedAsync): volta a carregar se o ?id= mudar
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == idCarregado && !aCarregar)
+        {
+            return;
+        }
+
+        idCarregado = Id;
+        erroAcesso = null;
+        mensagemErro = null;
+        utilizador = null;
+        roles = new();
+        totalReservas = 0;
+        aCarregar = true;
+
+        if (string.IsNullOrWhiteSpace(Id))
+        {
+            erroAcesso = "Identificador de utilizador inválido.";
+            aCarregar = false;
+            return;
+        }
+
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        currentUserId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        isAdmin = authState.User.IsInRole(AppConfig.RoleAdmin);
+
+        if (Id == currentUserId)
+        {
+            erroAcesso = "Não é permitido apagar a própria conta.";
+            aCarregar = false;
+            return;
+        }
+
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        utilizador = await userManager.FindByIdAsync(Id);
+        if (utilizador is null)
+        {
+            erroAcesso = "Utilizador não encontrado.";
+            aCarregar = false;
+            return;
+        }
+
+        roles = (await userManager.GetRolesAsync(utilizador)).ToList();
+        if (!isAdmin && (roles.Contains(AppConfig.RoleAdmin) || roles.Contains(AppConfig.RoleFuncionario)))
+        {
+            erroAcesso = "Apenas Administradores podem apagar contas de Administrador ou Funcionário.";
+            aCarregar = false;
+            return;
+        }
+
+        totalReservas = await context.Reservas.CountAsync(r => r.ClienteId == utilizador.Id);
+        aCarregar = false;
+    }
+
+    private async Task InativarContaAsync()
+    {
+        if (utilizador is null || utilizador.Id == currentUserId)
+        {
+            return;
+        }
+
+        aProcessar = true;
+        mensagemErro = null;
+        try
+        {
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+            var user = await userManager.FindByIdAsync(utilizador.Id);
+            if (user is null)
+            {
+                mensagemErro = "Utilizador não encontrado.";
+                return;
+            }
+
+            user.Estado = "Inativo";
+            var resultado = await userManager.UpdateAsync(user);
+            if (!resultado.Succeeded)
+            {
+                mensagemErro = string.Join(" ", resultado.Errors.Select(e => e.Description));
+                return;
+            }
+
+            NavigationManager.NavigateTo("/utilizadores");
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+
+    private async Task ApagarUtilizadorAsync()
+    {
+        if (utilizador is null || utilizador.Id == currentUserId)
+        {
+            mensagemErro = "Não é permitido apagar a própria conta.";
+            return;
+        }
+
+        aProcessar = true;
+        mensagemErro = null;
+        try
+        {
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+            var user = await userManager.FindByIdAsync(utilizador.Id);
+            if (user is null)
+            {
+                mensagemErro = "Utilizador não encontrado.";
+                return;
+            }
+
+            var rolesAtuais = await userManager.GetRolesAsync(user);
+            if (!isAdmin && (rolesAtuais.Contains(AppConfig.RoleAdmin) || rolesAtuais.Contains(AppConfig.RoleFuncionario)))
+            {
+                mensagemErro = "Não tem permissões para apagar este utilizador.";
+                return;
+            }
+
+            if (await context.Reservas.AnyAsync(r => r.ClienteId == user.Id))
+            {
+                totalReservas = await context.Reservas.CountAsync(r => r.ClienteId == user.Id);
+                mensagemErro = "Este utilizador tem reservas associadas e não pode ser apagado fisicamente.";
+                return;
+            }
+
+            var resultado = await userManager.DeleteAsync(user);
+            if (!resultado.Succeeded)
+            {
+                mensagemErro = string.Join(" ", resultado.Errors.Select(e => e.Description));
+                return;
+            }
+
+            NavigationManager.NavigateTo("/utilizadores");
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+}

@@ -1,6 +1,16 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+﻿@implements IDisposable
+
+@using Microsoft.AspNetCore.Components.Authorization
+@using RCLMyHotels.Data.Interfaces
+@using RCLMyHotels.Data.Services
+
+@inject ICarrinhoService CarrinhoService
+@inject IAuthService AuthService
+@inject NavigationManager NavigationManager
+
+<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
-        <a class="navbar-brand" href="">MyHotelsMAUI</a>
+        <a class="navbar-brand" href="">MyHotels</a>
     </div>
 </div>
 
@@ -13,5 +23,80 @@
                 <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
             </NavLink>
         </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link d-flex justify-content-between align-items-center" href="carrinho">
+                <span>Carrinho</span>
+                @if (TotalUnidades > 0)
+                {
+                    <span class="badge bg-warning text-dark rounded-pill">@TotalUnidades</span>
+                }
+            </NavLink>
+        </div>
+
+        <AuthorizeView>
+            <Authorized Context="auth">
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="minhas-reservas">
+                        Minhas Reservas
+                    </NavLink>
+                </div>
+
+                <div class="nav-item px-3 mt-2">
+                    <span class="nav-link text-white-50 small">
+                        @(auth.User.Identity?.Name ?? "Cliente")
+                    </span>
+                </div>
+
+                <div class="nav-item px-3">
+                    <button type="button" class="nav-link btn btn-link text-white text-decoration-none text-start w-100" @onclick="SairAsync">
+                        Terminar Sessão
+                    </button>
+                </div>
+            </Authorized>
+            <NotAuthorized>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="login">
+                        Login
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="registo">
+                        Criar Conta
+                    </NavLink>
+                </div>
+            </NotAuthorized>
+        </AuthorizeView>
     </nav>
 </div>
+
+@code {
+    private int TotalUnidades => CarrinhoService.Itens.Sum(i => i.Quantidade);
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Subscreve o evento OnChange do CarrinhoService para atualizar o contador de unidades em tempo real!
+        CarrinhoService.OnChange += AtualizarInterface;
+
+        if (CarrinhoService is CarrinhoService concreto)
+        {
+            await concreto.InicializarAsync();
+        }
+    }
+
+    private async Task SairAsync()
+    {
+        await AuthService.LogoutAsync();
+        NavigationManager.NavigateTo("/");
+    }
+
+    private void AtualizarInterface()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        CarrinhoService.OnChange -= AtualizarInterface;
+    }
+}

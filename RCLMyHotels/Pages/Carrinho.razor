@@ -1,0 +1,167 @@
+@page "/carrinho"
+
+@implements IDisposable
+
+@using RCLMyHotels.Data.Interfaces
+@using RCLMyHotels.Data.Services
+
+@inject ICarrinhoService CarrinhoService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Carrinho de Reservas — MyHotels</PageTitle>
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Carrinho de Reservas</h2>
+        <a href="/" class="btn btn-outline-secondary btn-sm">Continuar a Explorar</a>
+    </div>
+
+    @if (CarrinhoService.Itens.Count == 0)
+    {
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <h5 class="text-muted mb-3">O seu carrinho está vazio.</h5>
+                <p class="text-muted small mb-4">
+                    Explore os nossos hotéis e aparthoteis e adicione alojamentos para iniciar a sua reserva.
+                </p>
+                <a href="/" class="btn btn-primary">Ver Alojamentos</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        var hotelNome = CarrinhoService.Itens.FirstOrDefault()?.Alojamento.Hotel?.Nome;
+
+        <div class="alert alert-info d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <strong>Hotel selecionado:</strong>
+                @(string.IsNullOrWhiteSpace(hotelNome) ? $"Hotel #{CarrinhoService.HotelIdAtual}" : hotelNome)
+                <span class="text-muted small ms-2">(Cada reserva inclui apenas alojamentos de um único hotel.)</span>
+            </div>
+            <button type="button" class="btn btn-outline-danger btn-sm" @onclick="() => CarrinhoService.Limpar()">
+                Limpar Carrinho
+            </button>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="card shadow-sm">
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Alojamento</th>
+                                    <th class="text-end">Preço / Noite</th>
+                                    <th class="text-center" style="width: 150px;">Unidades</th>
+                                    <th class="text-end">Subtotal / Noite</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in CarrinhoService.Itens)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">@item.Alojamento.Nome</div>
+                                            <small class="text-muted">
+                                                Capacidade: @item.Alojamento.CapacidadePessoas pessoa(s)
+                                                @if (item.Alojamento.Stock > 0)
+                                                {
+                                                    <span> · Stock disponível: @item.Alojamento.Stock</span>
+                                                }
+                                            </small>
+                                        </td>
+                                        <td class="text-end">@item.Alojamento.PrecoFinal.ToString("C2")</td>
+                                        <td>
+                                            <div class="input-group input-group-sm justify-content-center">
+                                                <button type="button"
+                                                        class="btn btn-outline-secondary"
+                                                        @onclick="() => DiminuirQuantidade(item)">
+                                                    -
+                                                </button>
+                                                <span class="input-group-text bg-white px-3">@item.Quantidade</span>
+                                                <button type="button"
+                                                        class="btn btn-outline-secondary"
+                                                        disabled="@(item.Alojamento.Stock > 0 && item.Quantidade >= item.Alojamento.Stock)"
+                                                        @onclick="() => AumentarQuantidade(item)">
+                                                    +
+                                                </button>
+                                            </div>
+                                        </td>
+                                        <td class="text-end fw-semibold">@item.Subtotal.ToString("C2")</td>
+                                        <td class="text-end">
+                                            <button type="button"
+                                                    class="btn btn-outline-danger btn-sm"
+                                                    @onclick="() => CarrinhoService.RemoverItem(item.Alojamento.Id)">
+                                                Remover
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title mb-3">Resumo</h5>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Total de unidades</span>
+                            <strong>@CarrinhoService.Itens.Sum(i => i.Quantidade)</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span>Total por noite</span>
+                            <strong class="fs-5 text-primary">@CarrinhoService.Total.ToString("C2")</strong>
+                        </div>
+                        <p class="text-muted small">
+                            No passo seguinte escolhe as datas de check-in e check-out para calcular o total da estadia.
+                        </p>
+                        <button type="button"
+                                class="btn btn-success w-100"
+                                @onclick='() => NavigationManager.NavigateTo("/checkout")'>
+                            Avançar para Checkout →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        // Subscreve o evento OnChange do CarrinhoService (o "sininho"!) para redesenhar quando algo muda
+        CarrinhoService.OnChange += AtualizarInterface;
+
+        // Restaura itens guardados no armazenamento local (Web ou MAUI)
+        if (CarrinhoService is CarrinhoService concreto)
+        {
+            await concreto.InicializarAsync();
+        }
+    }
+
+    private void AumentarQuantidade(ItemCarrinho item)
+    {
+        CarrinhoService.AtualizarQuantidade(item.Alojamento.Id, item.Quantidade + 1);
+    }
+
+    private void DiminuirQuantidade(ItemCarrinho item)
+    {
+        CarrinhoService.AtualizarQuantidade(item.Alojamento.Id, item.Quantidade - 1);
+    }
+
+    private void AtualizarInterface()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    // Boa prática em Blazor: cancelar subscrição de eventos ao sair da página para evitar fugas de memória
+    public void Dispose()
+    {
+        CarrinhoService.OnChange -= AtualizarInterface;
+    }
+}

@@ -1,0 +1,128 @@
+@page "/utilizadores/details"
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+
+@inject IServiceScopeFactory ScopeFactory
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Detalhes do Utilizador — MyHotels</PageTitle>
+
+<h1>Detalhes do Utilizador</h1>
+<hr />
+
+@if (aCarregar)
+{
+    <p><em>A carregar...</em></p>
+}
+else if (utilizador is null)
+{
+    <div class="alert alert-warning">Utilizador não encontrado.</div>
+    <a href="/utilizadores" class="btn btn-outline-secondary">Voltar</a>
+}
+else
+{
+    <dl class="row">
+        <dt class="col-sm-3">Nome</dt>
+        <dd class="col-sm-9">@($"{utilizador.Nome} {utilizador.Apelido}".Trim())</dd>
+
+        <dt class="col-sm-3">Email</dt>
+        <dd class="col-sm-9">@utilizador.Email</dd>
+
+        <dt class="col-sm-3">NIF</dt>
+        <dd class="col-sm-9">@(utilizador.NIF ?? "-")</dd>
+
+        <dt class="col-sm-3">Morada</dt>
+        <dd class="col-sm-9">@(utilizador.Morada ?? "-")</dd>
+
+        <dt class="col-sm-3">Localidade</dt>
+        <dd class="col-sm-9">@(utilizador.Localidade ?? "-")</dd>
+
+        <dt class="col-sm-3">Estado</dt>
+        <dd class="col-sm-9">
+            <span class="badge @(utilizador.Estado == "Ativo" ? "bg-success" : utilizador.Estado == "Pendente" ? "bg-warning text-dark" : "bg-secondary")">
+                @utilizador.Estado
+            </span>
+        </dd>
+
+        <dt class="col-sm-3">Funções</dt>
+        <dd class="col-sm-9">
+            @foreach (var role in roles)
+            {
+                <span class="badge bg-primary me-1">@role</span>
+            }
+        </dd>
+
+        <dt class="col-sm-3">Data de Registo</dt>
+        <dd class="col-sm-9">@utilizador.DataRegisto.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
+
+        <dt class="col-sm-3">Reservas efetuadas</dt>
+        <dd class="col-sm-9">@totalReservas</dd>
+
+        <dt class="col-sm-3">Alojamentos fornecidos</dt>
+        <dd class="col-sm-9">@totalAlojamentosFornecidos</dd>
+    </dl>
+
+    <div class="d-flex gap-2">
+        @if (podeEditar)
+        {
+            <a href="@($"/utilizadores/edit?id={utilizador.Id}")" class="btn btn-primary">Editar</a>
+        }
+        <a href="/utilizadores" class="btn btn-outline-secondary">Voltar</a>
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? Id { get; set; }
+
+    private ApplicationUser? utilizador;
+    private List<string> roles = new();
+    private int totalReservas;
+    private int totalAlojamentosFornecidos;
+    private bool podeEditar;
+    private bool aCarregar = true;
+    private string? idCarregado;
+
+    // OnParametersSetAsync (e não OnInitializedAsync): volta a carregar se o ?id= mudar
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == idCarregado && !aCarregar)
+        {
+            return;
+        }
+
+        idCarregado = Id;
+        aCarregar = true;
+        utilizador = null;
+        roles = new();
+        podeEditar = false;
+
+        if (string.IsNullOrWhiteSpace(Id))
+        {
+            aCarregar = false;
+            return;
+        }
+
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var isAdmin = authState.User.IsInRole(AppConfig.RoleAdmin);
+
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        utilizador = await userManager.FindByIdAsync(Id);
+        if (utilizador is not null)
+        {
+            roles = (await userManager.GetRolesAsync(utilizador)).ToList();
+            totalReservas = await context.Reservas.CountAsync(r => r.ClienteId == utilizador.Id);
+            totalAlojamentosFornecidos = await context.Alojamentos.CountAsync(a => a.FornecedorId == utilizador.Id);
+            podeEditar = isAdmin || (!roles.Contains(AppConfig.RoleAdmin) && !roles.Contains(AppConfig.RoleFuncionario));
+        }
+
+        aCarregar = false;
+    }
+}

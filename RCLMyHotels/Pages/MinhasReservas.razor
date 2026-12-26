@@ -1,0 +1,156 @@
+@page "/minhas-reservas"
+
+@using Microsoft.AspNetCore.Components.Authorization
+@using RCLMyHotels.Data.Interfaces
+
+@inject IReservaService ReservaService
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Minhas Reservas — MyHotels</PageTitle>
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Minhas Reservas</h2>
+        <a href="/" class="btn btn-outline-secondary btn-sm">Explorar Hotéis</a>
+    </div>
+
+    @if (aCarregar)
+    {
+        <p><em>A carregar o seu histórico de reservas...</em></p>
+    }
+    else if (!estaAutenticado)
+    {
+        <div class="card shadow-sm">
+            <div class="card-body p-4 text-center">
+                <h5 class="mb-2">Área reservada a clientes autenticados</h5>
+                <p class="text-muted small mb-4">Inicie sessão para consultar o histórico das suas reservas.</p>
+                <a href="/login?voltar=minhas-reservas" class="btn btn-primary">Iniciar Sessão</a>
+            </div>
+        </div>
+    }
+    else if (reservas.Count == 0)
+    {
+        <div class="card shadow-sm">
+            <div class="card-body p-5 text-center">
+                <h5 class="text-muted mb-3">Ainda não efetuou nenhuma reserva.</h5>
+                <a href="/" class="btn btn-primary">Ver Alojamentos Disponíveis</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var reserva in reservas)
+            {
+                var noites = Math.Max(1, (reserva.DataCheckOut.Date - reserva.DataCheckIn.Date).Days);
+
+                <div class="card shadow-sm">
+                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div>
+                            <strong>Reserva #@reserva.Id</strong>
+                            <span class="text-muted ms-2">
+                                @(reserva.Hotel?.Nome ?? $"Hotel #{reserva.HotelId}")
+                                @if (!string.IsNullOrWhiteSpace(reserva.Hotel?.Localizacao))
+                                {
+                                    <span> (@reserva.Hotel.Localizacao)</span>
+                                }
+                            </span>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <span class="badge @ObterClasseEstado(reserva.Estado)">@reserva.Estado</span>
+                            <span class="badge @(reserva.Pago ? "bg-success" : "bg-secondary")">
+                                @(reserva.Pago ? "Pago" : "Por pagar")
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="row mb-3 small text-muted">
+                            <div class="col-md-4">
+                                <strong>Check-in:</strong> @reserva.DataCheckIn.ToString("dd/MM/yyyy")
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Check-out:</strong> @reserva.DataCheckOut.ToString("dd/MM/yyyy") (@noites noite(s))
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Efetuada em:</strong> @reserva.DataReserva.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                            </div>
+                        </div>
+
+                        @if (reserva.Itens.Count > 0)
+                        {
+                            <div class="table-responsive mb-3">
+                                <table class="table table-sm mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Alojamento</th>
+                                            <th class="text-center">Qtd.</th>
+                                            <th class="text-end">Preço / Noite</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var item in reserva.Itens)
+                                        {
+                                            <tr>
+                                                <td>@(item.Alojamento?.Nome ?? $"Alojamento #{item.AlojamentoId}")</td>
+                                                <td class="text-center">@item.Quantidade</td>
+                                                <td class="text-end">@item.PrecoUnitario.ToString("C2")</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                @if (reserva.Estado == "Expedida")
+                                {
+                                    <span class="badge bg-success-subtle text-success border border-success">
+                                        Documentos expedidos · Voucher @($"MYH-{reserva.Id:D6}")
+                                    </span>
+                                }
+                            </div>
+                            <div class="fs-5">
+                                Total: <strong>@reserva.ValorTotal.ToString("C2")</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<Reserva> reservas = new();
+    private bool aCarregar = true;
+    private bool estaAutenticado;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            estaAutenticado = authState.User.Identity?.IsAuthenticated ?? false;
+
+            if (estaAutenticado)
+            {
+                // Chama GET /api/reservas/minhas enviando Authorization: Bearer <JWT>
+                reservas = await ReservaService.ObterMinhasReservasAsync();
+            }
+        }
+        finally
+        {
+            aCarregar = false;
+        }
+    }
+
+    private static string ObterClasseEstado(string estado) => estado switch
+    {
+        "Confirmada" => "bg-primary",
+        "Expedida" => "bg-success",
+        "Rejeitada" => "bg-danger",
+        _ => "bg-warning text-dark"
+    };
+}

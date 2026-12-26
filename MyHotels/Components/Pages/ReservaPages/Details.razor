@@ -1,0 +1,458 @@
+@page "/reservas/details"
+@attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using MyHotels.Data
+@using MyHotels.Entities
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+
+<PageTitle>Detalhes da Reserva — MyHotels</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">Reserva @(reserva is null ? "" : $"#{reserva.Id}")</h1>
+    <a href="/reservas" class="btn btn-outline-secondary">Voltar à Lista</a>
+</div>
+
+@if (!string.IsNullOrEmpty(mensagemSucesso))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @mensagemSucesso
+        <button type="button" class="btn-close" @onclick="() => mensagemSucesso = null"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(mensagemErro))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @mensagemErro
+        <button type="button" class="btn-close" @onclick="() => mensagemErro = null"></button>
+    </div>
+}
+
+@if (aCarregar)
+{
+    <p><em>A carregar detalhes da reserva...</em></p>
+}
+else if (reserva is null)
+{
+    <div class="alert alert-warning">Reserva não encontrada.</div>
+}
+else
+{
+    var noites = Math.Max(1, (reserva.DataCheckOut.Date - reserva.DataCheckIn.Date).Days);
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header fw-bold">Dados da Reserva</div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Estado</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge @ObterClasseEstado(reserva.Estado)">@reserva.Estado</span>
+                        </dd>
+
+                        <dt class="col-sm-4">Pagamento</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge @(reserva.Pago ? "bg-success" : "bg-secondary")">
+                                @(reserva.Pago ? "Pago" : "Por pagar")
+                            </span>
+                        </dd>
+
+                        <dt class="col-sm-4">Hotel</dt>
+                        <dd class="col-sm-8">@reserva.Hotel?.Nome (@reserva.Hotel?.Localizacao)</dd>
+
+                        <dt class="col-sm-4">Data Reserva</dt>
+                        <dd class="col-sm-8">@reserva.DataReserva.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
+
+                        <dt class="col-sm-4">Check-in</dt>
+                        <dd class="col-sm-8">@reserva.DataCheckIn.ToString("dd/MM/yyyy")</dd>
+
+                        <dt class="col-sm-4">Check-out</dt>
+                        <dd class="col-sm-8">@reserva.DataCheckOut.ToString("dd/MM/yyyy") (@noites noite(s))</dd>
+
+                        <dt class="col-sm-4">Valor Total</dt>
+                        <dd class="col-sm-8 fw-bold fs-5">@reserva.ValorTotal.ToString("C2")</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header fw-bold">Cliente</div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Nome</dt>
+                        <dd class="col-sm-8">@($"{reserva.Cliente?.Nome} {reserva.Cliente?.Apelido}".Trim())</dd>
+
+                        <dt class="col-sm-4">Email</dt>
+                        <dd class="col-sm-8">@reserva.Cliente?.Email</dd>
+
+                        <dt class="col-sm-4">NIF</dt>
+                        <dd class="col-sm-8">@(reserva.Cliente?.NIF ?? "-")</dd>
+
+                        <dt class="col-sm-4">Morada</dt>
+                        <dd class="col-sm-8">@(reserva.Cliente?.Morada ?? "-")</dd>
+
+                        <dt class="col-sm-4">Localidade</dt>
+                        <dd class="col-sm-8">@(reserva.Cliente?.Localidade ?? "-")</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header fw-bold">Alojamentos Reservados &amp; Stock Atual</div>
+        <div class="table-responsive">
+            <table class="table table-striped mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Alojamento</th>
+                        <th class="text-center">Quantidade</th>
+                        <th class="text-end">Preço Unitário / Noite</th>
+                        <th class="text-end">Subtotal (@noites noite(s))</th>
+                        <th class="text-center">Stock Atual</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in reserva.Itens)
+                    {
+                        <tr>
+                            <td>@(item.Alojamento?.Nome ?? $"Alojamento #{item.AlojamentoId}")</td>
+                            <td class="text-center">@item.Quantidade</td>
+                            <td class="text-end">@item.PrecoUnitario.ToString("C2")</td>
+                            <td class="text-end">@((item.PrecoUnitario * item.Quantidade * noites).ToString("C2"))</td>
+                            <td class="text-center">
+                                @if (item.Alojamento is not null)
+                                {
+                                    <span class="badge @(item.Alojamento.Stock > 0 ? "bg-info text-dark" : "bg-danger")">
+                                        @item.Alojamento.Stock disp.
+                                    </span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header fw-bold">Ações de Gestão</div>
+        <div class="card-body d-flex flex-wrap gap-2">
+            @if (reserva.Estado == "Pendente")
+            {
+                <button type="button" class="btn btn-success" disabled="@aProcessar" @onclick="ConfirmarAsync">
+                    Confirmar Reserva
+                </button>
+                <button type="button" class="btn btn-danger" disabled="@aProcessar" @onclick="RejeitarAsync">
+                    Rejeitar e Repor Stock
+                </button>
+            }
+            else if (reserva.Estado == "Confirmada")
+            {
+                <button type="button" class="btn btn-danger" disabled="@aProcessar" @onclick="RejeitarAsync">
+                    Rejeitar e Repor Stock
+                </button>
+            }
+            else if (reserva.Estado == "Rejeitada")
+            {
+                <button type="button" class="btn btn-outline-primary" disabled="@aProcessar" @onclick="ReabrirParaConfirmadaAsync">
+                    Reativar e Abater Stock
+                </button>
+            }
+
+            @if (reserva.Estado != "Rejeitada" && !reserva.Pago)
+            {
+                <button type="button" class="btn btn-outline-success" disabled="@aProcessar" @onclick="SimularPagamentoAsync">
+                    Simular Pagamento
+                </button>
+            }
+
+            @if (reserva.Estado == "Confirmada")
+            {
+                <button type="button"
+                        class="btn btn-primary"
+                        disabled="@(aProcessar || !reserva.Pago)"
+                        title="@(reserva.Pago ? "Simular envio de voucher/fatura ao cliente" : "Registe primeiro o pagamento")"
+                        @onclick="ExpedirDocumentosAsync">
+                    Simular Expedição de Documentos
+                </button>
+            }
+        </div>
+        @if (reserva.Estado == "Confirmada" && !reserva.Pago)
+        {
+            <div class="card-footer text-muted">
+                <small>Nota: simule o pagamento antes de expedir os documentos de reserva ao cliente.</small>
+            </div>
+        }
+    </div>
+
+    @if (reserva.Estado == "Expedida")
+    {
+        <div class="card border-success">
+            <div class="card-header bg-success text-white fw-bold">
+                Comprovativo de Expedição de Documentos (Simulação)
+            </div>
+            <div class="card-body">
+                <p class="mb-1"><strong>Voucher:</strong> MYH-@reserva.Id.ToString("D6")</p>
+                <p class="mb-1"><strong>Destinatário:</strong> @reserva.Cliente?.Email</p>
+                <p class="mb-1"><strong>Hotel:</strong> @reserva.Hotel?.Nome — @reserva.Hotel?.Localizacao</p>
+                <p class="mb-0"><strong>Check-in / Check-out:</strong> @reserva.DataCheckIn.ToString("dd/MM/yyyy") a @reserva.DataCheckOut.ToString("dd/MM/yyyy") · Total pago: <strong>@reserva.ValorTotal.ToString("C2")</strong></p>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery]
+    public int Id { get; set; }
+
+    private Reserva? reserva;
+    private bool aCarregar = true;
+    private bool aProcessar;
+    private int idCarregado = -1;
+    private string? mensagemSucesso;
+    private string? mensagemErro;
+
+    // OnParametersSetAsync (e não OnInitializedAsync): volta a carregar se o ?id= mudar
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == idCarregado)
+        {
+            return;
+        }
+
+        idCarregado = Id;
+        mensagemSucesso = null;
+        mensagemErro = null;
+        await CarregarReservaAsync();
+    }
+
+    private async Task CarregarReservaAsync()
+    {
+        aCarregar = true;
+        try
+        {
+            if (Id <= 0)
+            {
+                reserva = null;
+                return;
+            }
+
+            await using var context = await DbFactory.CreateDbContextAsync();
+            reserva = await context.Reservas
+                .Include(r => r.Hotel)
+                .Include(r => r.Cliente)
+                .Include(r => r.Itens)
+                    .ThenInclude(i => i.Alojamento)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(r => r.Id == Id);
+        }
+        finally
+        {
+            aCarregar = false;
+        }
+    }
+
+    private async Task ConfirmarAsync()
+    {
+        mensagemSucesso = null;
+        mensagemErro = null;
+        aProcessar = true;
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var entity = await context.Reservas
+                .Include(r => r.Itens)
+                    .ThenInclude(i => i.Alojamento)
+                .FirstOrDefaultAsync(r => r.Id == Id);
+
+            if (entity is null || entity.Estado != "Pendente")
+            {
+                mensagemErro = "Apenas reservas pendentes podem ser confirmadas.";
+                return;
+            }
+
+            entity.Estado = "Confirmada";
+            foreach (var item in entity.Itens)
+            {
+                if (item.Alojamento is not null && item.Alojamento.Stock <= 0)
+                {
+                    item.Alojamento.Disponivel = false;
+                }
+            }
+
+            await context.SaveChangesAsync();
+            mensagemSucesso = "Reserva confirmada com sucesso.";
+            await CarregarReservaAsync();
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+
+    private async Task RejeitarAsync()
+    {
+        mensagemSucesso = null;
+        mensagemErro = null;
+        aProcessar = true;
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var entity = await context.Reservas
+                .Include(r => r.Itens)
+                    .ThenInclude(i => i.Alojamento)
+                .FirstOrDefaultAsync(r => r.Id == Id);
+
+            if (entity is null || entity.Estado == "Rejeitada" || entity.Estado == "Expedida")
+            {
+                mensagemErro = "Esta reserva não pode ser rejeitada no estado atual.";
+                return;
+            }
+
+            foreach (var item in entity.Itens)
+            {
+                if (item.Alojamento is not null)
+                {
+                    item.Alojamento.Stock += item.Quantidade;
+                    if (item.Alojamento.Stock > 0)
+                    {
+                        item.Alojamento.Disponivel = true;
+                    }
+                }
+            }
+
+            entity.Estado = "Rejeitada";
+            await context.SaveChangesAsync();
+            mensagemSucesso = "Reserva rejeitada e stock dos alojamentos reposto.";
+            await CarregarReservaAsync();
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+
+    private async Task ReabrirParaConfirmadaAsync()
+    {
+        mensagemSucesso = null;
+        mensagemErro = null;
+        aProcessar = true;
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var entity = await context.Reservas
+                .Include(r => r.Itens)
+                    .ThenInclude(i => i.Alojamento)
+                .FirstOrDefaultAsync(r => r.Id == Id);
+
+            if (entity is null || entity.Estado != "Rejeitada")
+            {
+                mensagemErro = "Apenas reservas rejeitadas podem ser reativadas.";
+                return;
+            }
+
+            foreach (var item in entity.Itens)
+            {
+                if (item.Alojamento is null || item.Alojamento.Stock < item.Quantidade)
+                {
+                    mensagemErro = $"Stock insuficiente para reativar o alojamento '{item.Alojamento?.Nome}'.";
+                    return;
+                }
+            }
+
+            foreach (var item in entity.Itens)
+            {
+                item.Alojamento!.Stock -= item.Quantidade;
+                if (item.Alojamento.Stock == 0)
+                {
+                    item.Alojamento.Disponivel = false;
+                }
+            }
+
+            entity.Estado = "Confirmada";
+            await context.SaveChangesAsync();
+            mensagemSucesso = "Reserva reativada para 'Confirmada' e stock atualizado.";
+            await CarregarReservaAsync();
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+
+    private async Task SimularPagamentoAsync()
+    {
+        mensagemSucesso = null;
+        mensagemErro = null;
+        aProcessar = true;
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var entity = await context.Reservas.FindAsync(Id);
+            if (entity is null || entity.Estado == "Rejeitada")
+            {
+                mensagemErro = "Não é possível registar pagamento nesta reserva.";
+                return;
+            }
+
+            entity.Pago = true;
+            await context.SaveChangesAsync();
+            mensagemSucesso = "Pagamento simulado e registado com sucesso.";
+            await CarregarReservaAsync();
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+
+    private async Task ExpedirDocumentosAsync()
+    {
+        mensagemSucesso = null;
+        mensagemErro = null;
+        aProcessar = true;
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var entity = await context.Reservas
+                .Include(r => r.Cliente)
+                .FirstOrDefaultAsync(r => r.Id == Id);
+
+            if (entity is null || entity.Estado != "Confirmada")
+            {
+                mensagemErro = "A reserva precisa de estar confirmada antes da expedição.";
+                return;
+            }
+
+            if (!entity.Pago)
+            {
+                mensagemErro = "Simule o pagamento antes de expedir os documentos.";
+                return;
+            }
+
+            entity.Estado = "Expedida";
+            await context.SaveChangesAsync();
+            mensagemSucesso = $"Documentos da reserva #{Id} expedidos (simulação) para {entity.Cliente?.Email}.";
+            await CarregarReservaAsync();
+        }
+        finally
+        {
+            aProcessar = false;
+        }
+    }
+
+    private static string ObterClasseEstado(string estado) => estado switch
+    {
+        "Confirmada" => "bg-primary",
+        "Expedida" => "bg-success",
+        "Rejeitada" => "bg-danger",
+        _ => "bg-warning text-dark"
+    };
+}
