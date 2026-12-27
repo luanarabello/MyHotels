@@ -5,9 +5,7 @@ using RCLMyHotels.Data.Interfaces;
 
 namespace RCLMyHotels.Data.Services;
 
-/// <summary>
-/// Fornece o estado de autenticação ao Blazor (Web e MAUI) a partir do Token JWT guardado localmente.
-/// </summary>
+// Fornece o estado de autenticação ao Blazor (Web e MAUI) a partir do Token JWT guardado localmente.
 public class JwtAuthStateProvider : AuthenticationStateProvider
 {
     public const string ChaveToken = "myhotels_jwt";
@@ -88,9 +86,7 @@ public class JwtAuthStateProvider : AuthenticationStateProvider
         NotifyAuthenticationStateChanged(Task.FromResult(EstadoAnonimo));
     }
 
-    /// <summary>
-    /// Descodifica o Payload (2.ª parte em Base64Url) do JWT e devolve as Claims se ainda não expirou.
-    /// </summary>
+    // Descodifica o Payload (2.ª parte em Base64Url) do JWT e devolve as Claims se ainda não expirou.
     private static List<Claim> ExtrairClaimsSeValido(string jwt)
     {
         var claims = new List<Claim>();

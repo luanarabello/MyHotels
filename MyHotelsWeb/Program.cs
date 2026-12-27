@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Components.Authorization;
 using MyHotelsWeb.Components;
 using MyHotelsWeb.Services;
+using RCLMyHotels;
 using RCLMyHotels.Data.Interfaces;
 using RCLMyHotels.Data.Services;
 
@@ -19,9 +20,9 @@ builder.Services.AddRazorComponents()
 // Autorização para <AuthorizeView> e <AuthorizeRouteView>
 builder.Services.AddAuthorizationCore();
 
-// HttpClient apontado à RESTfulAPI (lê de appsettings.json -> "Api:BaseUrl")
-var apiBaseUrl = builder.Configuration["Api:BaseUrl"] ?? "https://localhost:7146/";
-builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(apiBaseUrl) });
+// HttpClient apontado à RESTfulAPI via RCLMyHotels.ApiConfig (Dev Tunnel), com possibilidade de override em appsettings.json
+var apiBaseUrl = builder.Configuration["Api:BaseUrl"];
+builder.Services.AddScoped(_ => ApiConfig.CriarHttpClient(apiBaseUrl));
 
 // IMPORTANTE: AddScoped (1 instância por utilizador/sessão — NUNCA Singleton na Web!)
 builder.Services.AddScoped<IArmazenamentoLocal, ArmazenamentoNavegador>();

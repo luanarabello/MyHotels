@@ -339,9 +339,7 @@ else
         }
     }
 
-    /// <summary>
-    /// Devolve o ID da categoria selecionada mais os IDs de todas as suas subcategorias descendentes.
-    /// </summary>
+    // Devolve o ID da categoria selecionada mais os IDs de todas as suas subcategorias descendentes.
     private HashSet<int> ObterIdsCategoriaEDescendentes(int categoriaId)
     {
         var ids = new HashSet<int> { categoriaId };

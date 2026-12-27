@@ -8,9 +8,7 @@ namespace RESTfulAPI.Controllers;
 [Route("api/[controller]")]
 public class AlojamentosController(IAlojamentoRepository alojamentoRepository) : ControllerBase
 {
-    /// <summary>
-    /// Lista alojamentos ativos com filtros opcionais por hotel, categoria (inclui subcategorias), estrelas e localização.
-    /// </summary>
+    // Lista alojamentos ativos com filtros opcionais por hotel, categoria (inclui subcategorias), estrelas e localização.
     [HttpGet]
     public async Task<ActionResult<List<Alojamento>>> ObterTodos(
         [FromQuery] int? hotelId = null,
@@ -22,9 +20,7 @@ public class AlojamentosController(IAlojamentoRepository alojamentoRepository) :
         return Ok(alojamentos);
     }
 
-    /// <summary>
-    /// Devolve um alojamento aleatório em destaque para a página inicial do frontend.
-    /// </summary>
+    // Devolve um alojamento aleatório em destaque para a página inicial do frontend.
     [HttpGet("destaque")]
     public async Task<ActionResult<Alojamento>> ObterDestaque()
     {
@@ -37,9 +33,7 @@ public class AlojamentosController(IAlojamentoRepository alojamentoRepository) :
         return Ok(destaque);
     }
 
-    /// <summary>
-    /// Devolve o detalhe completo de um alojamento ativo (incluindo hotel, modo de disponibilização e categorias).
-    /// </summary>
+    // Devolve o detalhe completo de um alojamento ativo (incluindo hotel, modo de disponibilização e categorias).
     [HttpGet("{id:int}")]
     public async Task<ActionResult<Alojamento>> ObterPorId(int id)
     {

@@ -1,8 +1,6 @@
 namespace RESTfulAPI.Services;
 
-/// <summary>
-/// Resultado devolvido pelo simulador de pagamento (nunca guarda dados do cartão).
-/// </summary>
+// Resultado devolvido pelo simulador de pagamento (nunca guarda dados do cartão).
 public class ResultadoPagamento
 {
     public bool Aprovado { get; set; }
@@ -10,11 +8,9 @@ public class ResultadoPagamento
     public string? Referencia { get; set; }
 }
 
-/// <summary>
-/// Simulador de pagamento para testes (padrão Frutilândia):
-/// - Sem cartão ou "4242 4242 4242 4242" => Aprovado (gera referência SIM-...)
-/// - "4000 0000 0000 0002" => Recusado (HTTP 402 Payment Required)
-/// </summary>
+// Simulador de pagamento para testes (padrão Frutilândia):
+// - Sem cartão ou "4242 4242 4242 4242" => Aprovado (gera referência SIM-...)
+// - "4000 0000 0000 0002" => Recusado (HTTP 402 Payment Required)
 public class PagamentoSimulado
 {
     public const string CartaoAprovado = "4242424242424242";

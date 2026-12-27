@@ -1,0 +1,74 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage[top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{tikz}
+
+\definecolor{isecRed}{HTML}{D9231B}
+
+\pagestyle{empty}
+
+\begin{document}
+
+\begin{center}
+    \begin{tikzpicture}[scale=0.42]
+        \fill[isecRed]
+            (-1.45,0) -- (-1.45,1.45) arc (180:0:1.45) -- (1.45,0) --
+            (0.75,0) -- (0.75,1.45) arc (0:180:0.75) -- (-0.75,0) -- cycle;
+    \end{tikzpicture}\\[0.5cm]
+
+    {\normalsize Instituto Superior de Engenharia de Coimbra\\
+    Departamento de Engenharia Informática e de Sistemas}\\[0.35cm]
+    {\normalsize Programação Web --- Licenciatura em Engenharia Informática (Diurno)}\\[0.7cm]
+    {\Large\bfseries Identificação do grupo e dados de acesso}\\[0.15cm]
+    {\normalsize Trabalho prático --- MyHotels}
+\end{center}
+
+\vspace{0.7cm}
+
+\section*{1. Identificação dos alunos}
+
+\begin{table}[h!]
+\centering
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{X c l c}
+    \toprule
+    \textbf{Nome completo} & \textbf{N.\textordmasculine{} aluno} & \textbf{Ramo} & \textbf{Curso} \\
+    \midrule
+    Luana Senra Rabello & \texttt{2024129510} & Desenvolvimento de Aplicações (DA) & LEI --- Diurno (D) \\
+    Thuane Vitória Vieira de Lyra & \texttt{2024144204} & Sistemas de Informação (SI) & LEI --- Diurno (D) \\
+    \bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+    \item \texttt{LuanaSenraRabello2024129510DAD}
+    \item \texttt{ThuaneVitoriaVieiraDeLyra2024144204SID}
+\end{itemize}
+
+\vspace{0.6cm}
+
+\section*{2. Dados de acesso (utilizadores exemplo)}
+
+\begin{table}[h!]
+\centering
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{l l l X}
+    \toprule
+    \textbf{Perfil} & \textbf{Username / Email} & \textbf{Password} & \textbf{Aplicação} \\
+    \midrule
+    Administrador & \texttt{admin@myhotels.pt} & \texttt{Admin\#123} & Backoffice (\texttt{MyHotels}) \\
+    Funcionário & \texttt{func@myhotels.pt} & \texttt{Func\#123} & Backoffice (\texttt{MyHotels}) \\
+    Cliente & \texttt{cliente@myhotels.pt} & \texttt{Cliente\#123} & Aplicação pública (\texttt{MyHotelsWeb} / \texttt{MyHotelsMAUI}) \\
+    \bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

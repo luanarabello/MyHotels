@@ -3,9 +3,7 @@ using RESTfulAPI.Entities;
 
 namespace RESTfulAPI.Repositories;
 
-/// <summary>
-/// Contrato de acesso a dados para gestão de reservas na RESTfulAPI.
-/// </summary>
+// Contrato de acesso a dados para gestão de reservas na RESTfulAPI.
 public interface IReservaRepository
 {
     Task<List<Reserva>> ObterPorClienteAsync(string clienteId);
@@ -13,9 +11,7 @@ public interface IReservaRepository
     Task<ResultadoCriacaoReserva> CriarReservaAsync(string clienteId, CriarReservaDto dto);
 }
 
-/// <summary>
-/// DTO recebido em POST /api/reservas (compatível com RCLMyHotels.Entities.CriarReservaRequest).
-/// </summary>
+// DTO recebido em POST /api/reservas (compatível com RCLMyHotels.Entities.CriarReservaRequest).
 public class CriarReservaDto
 {
     [Range(1, int.MaxValue, ErrorMessage = "Indique o hotel ou aparthotel.")]
@@ -29,10 +25,8 @@ public class CriarReservaDto
 
     public bool PagarAgora { get; set; } = true;
 
-    /// <summary>
-    /// Opcional: cartão fictício para teste de pagamento simulado (ex.: 4242... aprova, 4000... recusa).
-    /// Nunca é persistido na base de dados.
-    /// </summary>
+    // Opcional: cartão fictício para teste de pagamento simulado (ex.: 4242... aprova, 4000... recusa).
+    // Nunca é persistido na base de dados.
     public string? NumeroCartao { get; set; }
 
     [Required]

@@ -3,9 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MyHotels.Entities;
 
-/// <summary>
-/// Representa uma linha dentro de uma reserva (alojamento, quantidade e preço unitário no momento da compra).
-/// </summary>
+// Representa uma linha dentro de uma reserva (alojamento, quantidade e preço unitário no momento da compra).
 public class ItemReserva
 {
     public int Id { get; set; }

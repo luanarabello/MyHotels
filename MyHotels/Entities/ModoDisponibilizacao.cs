@@ -2,9 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MyHotels.Entities;
 
-/// <summary>
-/// Define como um alojamento é disponibilizado (para reserva ou apenas listagem).
-/// </summary>
+// Define como um alojamento é disponibilizado (para reserva ou apenas listagem).
 public class ModoDisponibilizacao
 {
     public int Id { get; set; }
@@ -16,9 +14,7 @@ public class ModoDisponibilizacao
     [StringLength(250, ErrorMessage = "O detalhe não pode ter mais de {1} caracteres.")]
     public string? Detalhe { get; set; }
 
-    /// <summary>
-    /// Indica se os alojamentos com este modo podem ser reservados/comprados (true) ou são apenas listagem (false).
-    /// </summary>
+    // Indica se os alojamentos com este modo podem ser reservados/comprados (true) ou são apenas listagem (false).
     public bool ParaReserva { get; set; } = true;
 
     // Navegação (1 : N)

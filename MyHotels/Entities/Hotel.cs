@@ -2,9 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MyHotels.Entities;
 
-/// <summary>
-/// Representa um Hotel ou Aparthotel pertencente à cadeia MyHotels.
-/// </summary>
+// Representa um Hotel ou Aparthotel pertencente à cadeia MyHotels.
 public class Hotel
 {
     public int Id { get; set; }

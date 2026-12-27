@@ -2,9 +2,7 @@ using RESTfulAPI.Entities;
 
 namespace RESTfulAPI.Repositories;
 
-/// <summary>
-/// Contrato de acesso a dados para Alojamentos (pesquisa com filtros, detalhe e destaque aleatório).
-/// </summary>
+// Contrato de acesso a dados para Alojamentos (pesquisa com filtros, detalhe e destaque aleatório).
 public interface IAlojamentoRepository
 {
     Task<List<Alojamento>> ObterAsync(

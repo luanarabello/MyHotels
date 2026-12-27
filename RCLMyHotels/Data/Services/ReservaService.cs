@@ -6,10 +6,8 @@ using RCLMyHotels.Entities;
 
 namespace RCLMyHotels.Data.Services;
 
-/// <summary>
-/// Implementação de IReservaService partilhada entre Web e MAUI:
-/// envia o Token JWT no cabeçalho "Authorization: Bearer <token>" para /api/reservas.
-/// </summary>
+// Implementação de IReservaService partilhada entre Web e MAUI:
+// envia o Token JWT no cabeçalho "Authorization: Bearer <token>" para /api/reservas.
 public class ReservaService : IReservaService
 {
     private readonly HttpClient _http;
@@ -26,9 +24,7 @@ public class ReservaService : IReservaService
         return CriarReservaComCartaoAsync(request, null);
     }
 
-    /// <summary>
-    /// Permite enviar também o número de cartão de teste (4242... / 4000...) para a simulação de pagamento na API.
-    /// </summary>
+    // Permite enviar também o número de cartão de teste (4242... / 4000...) para a simulação de pagamento na API.
     public async Task<(bool Sucesso, string Mensagem, int? ReservaId)> CriarReservaComCartaoAsync(
         CriarReservaRequest request,
         string? numeroCartao)

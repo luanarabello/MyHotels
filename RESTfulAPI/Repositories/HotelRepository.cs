@@ -4,9 +4,7 @@ using RESTfulAPI.Entities;
 
 namespace RESTfulAPI.Repositories;
 
-/// <summary>
-/// Implementação EF Core de IHotelRepository.
-/// </summary>
+// Implementação EF Core de IHotelRepository.
 public class HotelRepository(AppDbContext context) : IHotelRepository
 {
     public async Task<List<Hotel>> ObterAtivosAsync(string? localizacao = null, int? estrelas = null, string? tipo = null)

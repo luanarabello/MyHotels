@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Logging;
 using MyHotelsMAUI.Services;
+using RCLMyHotels;
 using RCLMyHotels.Data.Interfaces;
 using RCLMyHotels.Data.Services;
 
@@ -9,10 +10,6 @@ namespace MyHotelsMAUI;
 
 public static class MauiProgram
 {
-    // Em Windows usa localhost; ao testar num telemóvel/emulador Android, substituir pelo URL do Dev Tunnel da RESTfulAPI!
-    // Exemplo: "https://xxxx-7146.uks1.devtunnels.ms/"
-    public const string ApiBaseUrl = "https://localhost:7146/";
-
     public static MauiApp CreateMauiApp()
     {
         var culturaPt = new CultureInfo("pt-PT");
@@ -32,8 +29,8 @@ public static class MauiProgram
         // Autorização para <AuthorizeView> e <AuthorizeRouteView>
         builder.Services.AddAuthorizationCore();
 
-        // HttpClient apontado à RESTfulAPI
-        builder.Services.AddSingleton(_ => new HttpClient { BaseAddress = new Uri(ApiBaseUrl) });
+        // HttpClient apontado à RESTfulAPI via RCLMyHotels.ApiConfig (Dev Tunnel)
+        builder.Services.AddSingleton(_ => ApiConfig.CriarHttpClient());
 
         // Em MAUI só existe 1 utilizador no dispositivo -> AddSingleton mantém login e carrinho vivos entre páginas!
         builder.Services.AddSingleton<IArmazenamentoLocal, ArmazenamentoMaui>();

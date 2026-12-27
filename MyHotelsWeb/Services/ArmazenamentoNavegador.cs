@@ -3,10 +3,8 @@ using RCLMyHotels.Data.Interfaces;
 
 namespace MyHotelsWeb.Services;
 
-/// <summary>
-/// Implementação de IArmazenamentoLocal para o browser (MyHotelsWeb):
-/// usa ProtectedLocalStorage para guardar o Token JWT e o Carrinho cifrados no localStorage.
-/// </summary>
+// Implementação de IArmazenamentoLocal para o browser (MyHotelsWeb):
+// usa ProtectedLocalStorage para guardar o Token JWT e o Carrinho cifrados no localStorage.
 public class ArmazenamentoNavegador : IArmazenamentoLocal
 {
     private readonly ProtectedLocalStorage _storage;

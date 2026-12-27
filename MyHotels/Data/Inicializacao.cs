@@ -4,9 +4,7 @@ using MyHotels.Entities;
 
 namespace MyHotels.Data;
 
-/// <summary>
-/// Responsável por criar as roles, utilizadores de teste e dados iniciais da base de dados.
-/// </summary>
+// Responsável por criar as roles, utilizadores de teste e dados iniciais da base de dados.
 public static class Inicializacao
 {
     public static async Task SeedAsync(IServiceProvider serviceProvider)

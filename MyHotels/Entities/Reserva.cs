@@ -4,9 +4,7 @@ using MyHotels.Data;
 
 namespace MyHotels.Entities;
 
-/// <summary>
-/// Representa uma reserva efetuada por um cliente para um único Hotel/Aparthotel.
-/// </summary>
+// Representa uma reserva efetuada por um cliente para um único Hotel/Aparthotel.
 public class Reserva
 {
     public int Id { get; set; }
