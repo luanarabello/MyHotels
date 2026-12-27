@@ -2,7 +2,6 @@
     --mh-nav-start: #00b4d8;
     --mh-nav-end: #0077b6;
     --mh-tile-bg: #1e90e6;
-    --mh-tile-bg-hover: #1378c7;
     --mh-primary: #0b2545;
     --mh-primary-light: #1d5b96;
     --mh-gold: #d48c1c;
@@ -15,11 +14,15 @@
 }
 
 html, body {
-    font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-family: 'Montserrat', 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
     background-color: var(--mh-stage-bg);
     color: var(--mh-text);
     margin: 0;
     padding: 0;
+}
+
+button, input, select, textarea {
+    font-family: inherit;
 }
 
 a, .btn-link {
@@ -73,8 +76,6 @@ h1:focus {
 
 /* ==========================================================================
    TEMPLATE OBRIGATÓRIO (SECÇÃO 6 DO ENUNCIADO) — BARRA SUPERIOR HORIZONTAL
-   Transforma o layout base de MyHotelsWeb e MyHotelsMAUI numa barra no topo
-   idêntica às figuras "Web", "Smartphone/Tablet" e "Windows Machine"
    ========================================================================== */
 
 .page {
@@ -96,7 +97,7 @@ h1:focus {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    padding: 0 0.85rem;
+    padding: 0 1rem;
 }
 
 .page > .sidebar .top-row {
@@ -108,9 +109,8 @@ h1:focus {
 }
 
 .page > .sidebar .navbar-brand {
-    font-size: 1.3rem !important;
+    font-size: 1.25rem !important;
     font-weight: 800;
-    font-style: italic;
     color: #fff8dc !important;
     letter-spacing: 0.02em;
     text-shadow: 0 1px 3px rgba(0, 48, 87, 0.35);
@@ -120,34 +120,35 @@ h1:focus {
 .page > .sidebar .nav-scrollable {
     height: auto !important;
     overflow: visible !important;
+    margin-left: auto;
 }
 
-.page > .sidebar nav.flex-column {
+.page > .sidebar .mh-topnav-links {
+    display: flex !important;
     flex-direction: row !important;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.15rem;
+    gap: 0.25rem;
 }
 
 .page > .sidebar .nav-item {
-    padding: 0.25rem 0.35rem !important;
+    padding: 0 !important;
     margin: 0 !important;
 }
 
 .page > .sidebar .nav-item .nav-link {
     height: 2.25rem !important;
     line-height: 2.25rem !important;
-    padding: 0 0.7rem !important;
+    padding: 0 0.75rem !important;
     color: #ffffff !important;
     font-weight: 600;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     border-radius: 6px;
     white-space: nowrap;
 }
 
-.page > .sidebar .nav-item a.active,
-.page > .sidebar .nav-item .nav-link:hover {
-    background-color: rgba(255, 255, 255, 0.22) !important;
+.page > .sidebar .nav-item a.active {
+    background-color: rgba(255, 255, 255, 0.25) !important;
     color: #ffffff !important;
 }
 
@@ -172,7 +173,7 @@ h1:focus {
 
 @media (max-width: 640.98px) {
     .page > .sidebar {
-        padding: 0 0.5rem;
+        padding: 0 0.65rem;
     }
 
     .page > .sidebar .nav-scrollable {
@@ -180,7 +181,7 @@ h1:focus {
         padding-bottom: 0.5rem;
     }
 
-    .page > .sidebar nav.flex-column {
+    .page > .sidebar .mh-topnav-links {
         flex-direction: column !important;
         align-items: stretch;
     }
@@ -188,10 +189,6 @@ h1:focus {
 
 /* ==========================================================================
    PÁGINA INICIAL — ESQUEMA DO TEMPLATE OBRIGATÓRIO (SECÇÃO 6)
-   1. Friso Superior Azul (Hotéis)
-   2. Friso Fino de Categorias & Subcategorias
-   3. Palco Creme (#faefe0) com Friso Central de Alojamentos + Bolinhas
-   4. Rodapé "A nossa sugestão" (Destaque Aleatório)
    ========================================================================== */
 
 .mh-template-page {
@@ -201,7 +198,7 @@ h1:focus {
     background-color: var(--mh-stage-bg);
 }
 
-/* --- FRISO 1: Faixa Azul de Hotéis / Aparthoteis (igual ao friso superior do enunciado) --- */
+/* --- FRISO 1: Faixa Azul de Hotéis / Aparthoteis --- */
 
 .mh-top-strip {
     background: #ffffff;
@@ -226,12 +223,6 @@ h1:focus {
     justify-content: center;
     flex-shrink: 0;
     cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.mh-strip-arrow:hover:not(:disabled) {
-    background: var(--mh-tile-bg);
-    color: #ffffff;
 }
 
 .mh-strip-arrow:disabled {
@@ -265,12 +256,6 @@ h1:focus {
     padding: 0;
     cursor: pointer;
     text-align: left;
-    transition: transform 0.14s ease, border-color 0.14s ease, filter 0.14s ease;
-}
-
-.mh-blue-tile:hover {
-    filter: brightness(1.06);
-    transform: translateY(-1px);
 }
 
 .mh-blue-tile.active {
@@ -284,7 +269,7 @@ h1:focus {
     left: 7px;
     right: 7px;
     z-index: 2;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 700;
     color: #ffffff;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
@@ -308,9 +293,9 @@ h1:focus {
     z-index: 2;
     background: #dc2626;
     color: #ffffff;
-    font-size: 0.68rem;
+    font-size: 0.66rem;
     font-weight: 700;
-    padding: 0.1rem 0.4rem;
+    padding: 0.1rem 0.42rem;
     border-radius: 999px;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
@@ -351,15 +336,10 @@ h1:focus {
     color: var(--mh-primary);
     border-radius: 999px;
     padding: 0.25rem 0.85rem;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: all 0.14s ease;
-}
-
-.mh-cat-pill:hover {
-    background: #dbeafe;
 }
 
 .mh-cat-pill.active {
@@ -385,7 +365,7 @@ h1:focus {
     color: #334155;
     border-radius: 999px;
     padding: 0.18rem 0.72rem;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
@@ -406,7 +386,7 @@ h1:focus {
 
 .mh-mini-filters .form-select {
     width: auto;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     padding-top: 0.2rem;
     padding-bottom: 0.2rem;
     border-radius: 999px;
@@ -444,13 +424,6 @@ h1:focus {
     justify-content: center;
     flex-shrink: 0;
     cursor: pointer;
-    transition: all 0.15s ease;
-}
-
-.mh-stage-arrow:hover:not(:disabled) {
-    background: var(--mh-primary-light);
-    color: #ffffff;
-    border-color: var(--mh-primary-light);
 }
 
 .mh-stage-arrow:disabled {
@@ -469,23 +442,15 @@ h1:focus {
     scrollbar-color: #d6c3a5 transparent;
 }
 
-/* Cada produto/alojamento diretamente sobre o palco creme, exatamente como no enunciado */
 .mh-showcase-item {
     flex: 0 0 320px;
     scroll-snap-align: start;
     display: flex;
     flex-direction: column;
-    background: rgba(255, 255, 255, 0.55);
-    border: 1px solid rgba(212, 140, 28, 0.18);
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(212, 140, 28, 0.22);
     border-radius: 14px;
     padding: 0.75rem 0.9rem;
-    transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
-}
-
-.mh-showcase-item:hover {
-    transform: translateY(-2px);
-    background: rgba(255, 255, 255, 0.88);
-    box-shadow: var(--mh-shadow);
 }
 
 .mh-showcase-top {
@@ -497,18 +462,12 @@ h1:focus {
 }
 
 .mh-showcase-heading {
-    font-family: Georgia, 'Times New Roman', serif;
-    font-style: italic;
+    font-family: 'Montserrat', sans-serif;
     font-weight: 700;
-    font-size: 0.98rem;
+    font-size: 0.94rem;
     color: var(--mh-primary);
     text-decoration: none;
-    line-height: 1.25;
-}
-
-.mh-showcase-heading:hover {
-    color: var(--mh-primary-light);
-    text-decoration: underline;
+    line-height: 1.3;
 }
 
 .mh-showcase-media {
@@ -532,7 +491,7 @@ h1:focus {
     position: absolute;
     top: 8px;
     left: 8px;
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     padding: 0.2rem 0.5rem;
     border-radius: 999px;
 }
@@ -546,9 +505,9 @@ h1:focus {
 }
 
 .mh-showcase-meta {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     color: var(--mh-muted);
-    line-height: 1.3;
+    line-height: 1.35;
 }
 
 .mh-stars {
@@ -569,18 +528,12 @@ h1:focus {
     color: #ffffff;
     border-radius: 999px;
     padding: 0.28rem 0.7rem;
-    font-size: 0.82rem;
+    font-size: 0.78rem;
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    transition: background-color 0.15s ease;
-}
-
-.mh-cart-btn:hover {
-    background: var(--mh-primary);
-    border-color: var(--mh-primary);
 }
 
 .mh-cart-btn:disabled {
@@ -589,31 +542,7 @@ h1:focus {
     cursor: not-allowed;
 }
 
-.mh-dots {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 0.4rem;
-    margin-top: 0.35rem;
-}
-
-.mh-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    border: none;
-    padding: 0;
-    background: #cbb89d;
-    cursor: pointer;
-    transition: transform 0.15s ease, background-color 0.15s ease;
-}
-
-.mh-dot.active {
-    background: var(--mh-primary);
-    transform: scale(1.25);
-}
-
-/* --- RODAPÉ "A NOSSA SUGESTÃO" (DESTAQUE ALEATÓRIO — IGUAL ÀS 3 FIGURAS DO ENUNCIADO) --- */
+/* --- RODAPÉ "A NOSSA SUGESTÃO" (DESTAQUE ALEATÓRIO) --- */
 
 .mh-sugestao-bar {
     display: flex;
@@ -644,29 +573,23 @@ h1:focus {
 }
 
 .mh-sugestao-label {
-    font-family: Georgia, 'Times New Roman', serif;
+    font-family: 'Montserrat', sans-serif;
     font-style: italic;
-    font-size: 1.35rem;
+    font-size: 1.2rem;
     font-weight: 700;
     color: var(--mh-gold);
 }
 
 .mh-sugestao-link {
-    font-family: Georgia, 'Times New Roman', serif;
-    font-style: italic;
-    font-size: 1.25rem;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 1.12rem;
     font-weight: 700;
     color: var(--mh-primary);
     text-decoration: none;
 }
 
-.mh-sugestao-link:hover {
-    color: var(--mh-primary-light);
-    text-decoration: underline;
-}
-
 /* ==========================================================================
-   PÁGINA DE DETALHES DO ALOJAMENTO (e páginas internas da RCL)
+   PÁGINA DE DETALHES DO ALOJAMENTO
    ========================================================================== */
 
 .mh-detail-page {
@@ -699,7 +622,7 @@ h1:focus {
 }
 
 .mh-room-tag {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     padding: 0.2rem 0.55rem;
     border-radius: 999px;
     background: #f1f5f9;
@@ -724,10 +647,6 @@ h1:focus {
     font-weight: 700;
     color: var(--mh-primary);
     cursor: pointer;
-}
-
-.mh-qty-control button:hover:not(:disabled) {
-    background: #e2e8f0;
 }
 
 .mh-qty-control button:disabled {
@@ -760,10 +679,10 @@ h1:focus {
     }
 
     .mh-sugestao-label {
-        font-size: 1.1rem;
+        font-size: 1.02rem;
     }
 
     .mh-sugestao-link {
-        font-size: 1.05rem;
+        font-size: 0.98rem;
     }
 }

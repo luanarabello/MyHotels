@@ -265,21 +265,6 @@
                             ›
                         </button>
                     </div>
-
-                    @if (alojamentos.Count > 1)
-                    {
-                        <div class="mh-dots" aria-label="Indicador de posição dos alojamentos">
-                            @for (var i = 0; i < alojamentos.Count; i++)
-                            {
-                                var idx = i;
-                                <button type="button"
-                                        class="mh-dot @(indiceAlojamentos == idx ? "active" : "")"
-                                        title="@alojamentos[idx].Nome"
-                                        @onclick="() => indiceAlojamentos = idx">
-                                </button>
-                            }
-                        </div>
-                    }
                 }
             </section>
 
