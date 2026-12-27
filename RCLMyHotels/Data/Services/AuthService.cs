@@ -47,7 +47,7 @@ public class AuthService : IAuthService
             return new AuthResponse
             {
                 Sucesso = false,
-                Mensagem = "Erro de ligação ao servidor. Verifique se a RESTfulAPI está em execução."
+                Mensagem = "Não foi possível estabelecer ligação. Tente novamente dentro de momentos."
             };
         }
     }
@@ -63,7 +63,7 @@ public class AuthService : IAuthService
             {
                 Sucesso = response.IsSuccessStatusCode,
                 Mensagem = response.IsSuccessStatusCode
-                    ? "Registo efetuado com sucesso! A sua conta aguarda aprovação no Backoffice."
+                    ? "Registo efetuado com sucesso! A sua conta aguarda aprovação."
                     : "Não foi possível concluir o registo."
             };
         }
@@ -72,7 +72,7 @@ public class AuthService : IAuthService
             return new AuthResponse
             {
                 Sucesso = false,
-                Mensagem = "Erro de ligação ao servidor. Verifique se a RESTfulAPI está em execução."
+                Mensagem = "Não foi possível estabelecer ligação. Tente novamente dentro de momentos."
             };
         }
     }

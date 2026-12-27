@@ -16,49 +16,69 @@
 
 <div class="nav-scrollable" onclick="var t = document.querySelector('.navbar-toggler'); if (t && t.checked) t.checked = false;">
     <nav class="mh-topnav-links">
-        <div class="nav-item">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
+        <div class="mh-topnav-left">
+            <div class="nav-item">
+                <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+                </NavLink>
+            </div>
+
+            <AuthorizeView>
+                <Authorized>
+                    <div class="nav-item">
+                        <NavLink class="nav-link" href="minhas-reservas">
+                            Minhas Reservas
+                        </NavLink>
+                    </div>
+                </Authorized>
+            </AuthorizeView>
         </div>
 
-        <div class="nav-item">
-            <NavLink class="nav-link d-flex align-items-center gap-2" href="carrinho">
-                <span>Carrinho</span>
-                @if (TotalUnidades > 0)
-                {
-                    <span class="badge bg-warning text-dark rounded-pill">@TotalUnidades</span>
-                }
-            </NavLink>
+        <div class="mh-topnav-right">
+            <AuthorizeView>
+                <Authorized>
+                    <div class="nav-item">
+                        <button type="button"
+                                class="nav-link btn btn-link text-white text-decoration-none mh-nav-icon-btn"
+                                title="Terminar Sessão"
+                                aria-label="Terminar Sessão"
+                                @onclick="SairAsync">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z" />
+                                <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z" />
+                            </svg>
+                        </button>
+                    </div>
+                </Authorized>
+                <NotAuthorized>
+                    <div class="nav-item">
+                        <NavLink class="nav-link" href="login">
+                            Login
+                        </NavLink>
+                    </div>
+                    <div class="nav-item">
+                        <NavLink class="nav-link" href="registo">
+                            Criar Conta
+                        </NavLink>
+                    </div>
+                </NotAuthorized>
+            </AuthorizeView>
+
+            <div class="nav-item">
+                <NavLink class="nav-link mh-nav-icon-btn"
+                         href="carrinho"
+                         title="Carrinho"
+                         aria-label="Carrinho">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5M5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4m7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2m7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2" />
+                    </svg>
+                    @if (TotalUnidades > 0)
+                    {
+                        <span class="badge bg-warning text-dark mh-cart-badge">@TotalUnidades</span>
+                    }
+                </NavLink>
+            </div>
         </div>
-
-        <AuthorizeView>
-            <Authorized>
-                <div class="nav-item">
-                    <NavLink class="nav-link" href="minhas-reservas">
-                        Minhas Reservas
-                    </NavLink>
-                </div>
-
-                <div class="nav-item">
-                    <button type="button" class="nav-link btn btn-link text-white text-decoration-none" @onclick="SairAsync">
-                        Terminar Sessão
-                    </button>
-                </div>
-            </Authorized>
-            <NotAuthorized>
-                <div class="nav-item">
-                    <NavLink class="nav-link" href="login">
-                        Login
-                    </NavLink>
-                </div>
-                <div class="nav-item">
-                    <NavLink class="nav-link" href="registo">
-                        Criar Conta
-                    </NavLink>
-                </div>
-            </NotAuthorized>
-        </AuthorizeView>
     </nav>
 </div>
 

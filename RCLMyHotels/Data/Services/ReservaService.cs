@@ -66,7 +66,7 @@ public class ReservaService : IReservaService
         }
         catch (Exception)
         {
-            return (false, "Erro de ligação ao servidor. Verifique se a RESTfulAPI está em execução.", null);
+            return (false, "Não foi possível estabelecer ligação. Tente novamente dentro de momentos.", null);
         }
     }
 

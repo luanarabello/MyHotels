@@ -15,20 +15,20 @@ public class LoginModel
 public class RegistoClienteModel
 {
     [Required(ErrorMessage = "Indique o nome.")]
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "O nome não pode ter mais de {1} caracteres.")]
     public string Nome { get; set; } = string.Empty;
 
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "O apelido não pode ter mais de {1} caracteres.")]
     public string? Apelido { get; set; }
 
     [Required(ErrorMessage = "Indique o NIF.")]
-    [StringLength(20)]
+    [StringLength(20, ErrorMessage = "O NIF não pode ter mais de {1} caracteres.")]
     public string NIF { get; set; } = string.Empty;
 
-    [StringLength(200)]
+    [StringLength(200, ErrorMessage = "A morada não pode ter mais de {1} caracteres.")]
     public string? Morada { get; set; }
 
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "A localidade não pode ter mais de {1} caracteres.")]
     public string? Localidade { get; set; }
 
     [Required(ErrorMessage = "Indique o email.")]

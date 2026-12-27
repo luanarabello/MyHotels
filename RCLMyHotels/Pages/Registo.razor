@@ -14,7 +14,7 @@
                 <div class="card-body p-4">
                     <h2 class="card-title mb-1">Criar Conta de Cliente</h2>
                     <p class="text-muted small mb-4">
-                        Após o registo, a sua conta ficará <strong>Pendente</strong> até ser aprovada por um funcionário no Backoffice.
+                        Após o registo, a sua conta ficará <strong>Pendente</strong> até ser aprovada pela nossa equipa.
                     </p>
 
                     @if (registoConcluido)
@@ -71,7 +71,7 @@
 
                                 <div class="mb-3">
                                     <label class="form-label">Email *</label>
-                                    <InputText class="form-control" @bind-Value="modelo.Email" placeholder="nome@exemplo.pt" />
+                                    <InputText class="form-control" @bind-Value="modelo.Email" placeholder="nome@exemplo.com" />
                                     <ValidationMessage For="() => modelo.Email" class="text-danger small" />
                                 </div>
 
@@ -80,6 +80,7 @@
                                         <label class="form-label">Palavra-passe *</label>
                                         <InputText type="password" class="form-control" @bind-Value="modelo.Password" />
                                         <ValidationMessage For="() => modelo.Password" class="text-danger small" />
+                                        <div class="form-text">Mínimo 6 caracteres, com maiúscula, minúscula, número e símbolo (ex.: Cliente#123).</div>
                                     </div>
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Confirmar Palavra-passe *</label>
@@ -138,7 +139,7 @@
 
             registoConcluido = true;
             mensagemSucesso = resultado.Mensagem
-                ?? "Registo efetuado com sucesso! Aguarde aprovação no Backoffice para iniciar sessão.";
+                ?? "Registo efetuado com sucesso! Aguarde a aprovação da sua conta para iniciar sessão.";
         }
         finally
         {

@@ -17,7 +17,6 @@
                     <h2 class="card-title mb-1">Iniciar Sessão</h2>
                     <p class="text-muted small mb-4">Entre com a sua conta de cliente MyHotels.</p>
 
-                    @* Se o utilizador já estiver autenticado, mostra aviso e atalho para Sair ou ver reservas *@
                     <AuthorizeView>
                         <Authorized Context="auth">
                             <div class="alert alert-info">
@@ -74,7 +73,7 @@
 </div>
 
 @code {
-    // Apanha ?voltar=checkout no URL (ex.: quando o cliente veio do Checkout sem login)
+    // apanha ?voltar=checkout no URL (ex: quando o cliente veio do Checkout sem login)
     [SupplyParameterFromQuery]
     public string? Voltar { get; set; }
 
@@ -89,12 +88,11 @@
 
         try
         {
-            // Chama POST /api/auth/login através do AuthService (Passo 5)
+            // POST /api/auth/login através do AuthService
             var resultado = await AuthService.LoginAsync(modelo);
 
             if (!resultado.Sucesso)
             {
-                // Mostra erro devolvido pela API (ex.: credenciais erradas 401 ou conta Pendente 403)
                 mensagemErro = resultado.Mensagem ?? "Não foi possível iniciar sessão.";
                 return;
             }
@@ -115,7 +113,7 @@
         NavigationManager.NavigateTo("/");
     }
 
-    // Garante que ?voltar= só aceita caminhos internos da nossa loja (proteção contra redirecionamento externo)
+    // destino seguro = destino interno (nao redireciona)
     private static string ObterDestinoSeguro(string? voltar)
     {
         if (string.IsNullOrWhiteSpace(voltar))

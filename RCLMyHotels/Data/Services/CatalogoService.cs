@@ -45,7 +45,7 @@ public class CatalogoService : ICatalogoService
         }
         catch (Exception)
         {
-            UltimoErro = "Não foi possível ligar à API para carregar os hotéis.";
+            UltimoErro = "Não foi possível carregar os hotéis de momento.";
             return [];
         }
     }
@@ -73,7 +73,7 @@ public class CatalogoService : ICatalogoService
         }
         catch (Exception)
         {
-            UltimoErro = "Não foi possível ligar à API para carregar as categorias.";
+            UltimoErro = "Não foi possível carregar as categorias de momento.";
             return [];
         }
     }
@@ -130,7 +130,7 @@ public class CatalogoService : ICatalogoService
         }
         catch (Exception)
         {
-            UltimoErro = "Não foi possível ligar à API para carregar os alojamentos.";
+            UltimoErro = "Não foi possível carregar os alojamentos de momento.";
             return [];
         }
     }
@@ -157,7 +157,7 @@ public class CatalogoService : ICatalogoService
         }
         catch (Exception)
         {
-            UltimoErro = "Não foi possível ligar à API para carregar o destaque.";
+            UltimoErro = "Não foi possível carregar o destaque de momento.";
             return null;
         }
     }
@@ -184,7 +184,7 @@ public class CatalogoService : ICatalogoService
         }
         catch (Exception)
         {
-            UltimoErro = "Não foi possível ligar à API para carregar o detalhe do alojamento.";
+            UltimoErro = "Não foi possível carregar o detalhe do alojamento de momento.";
             return null;
         }
     }

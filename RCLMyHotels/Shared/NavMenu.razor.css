@@ -5,7 +5,7 @@
     height: 2.25rem;
     color: white;
     border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 6px;
+    border-radius: 8px;
     background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.85%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") no-repeat center/1.5rem rgba(255, 255, 255, 0.12);
 }
 
@@ -40,9 +40,22 @@
 .mh-topnav-links {
     display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 0.5rem;
+}
+
+.mh-topnav-left,
+.mh-topnav-right {
+    display: flex;
+    flex-direction: row;
     align-items: center;
     gap: 0.35rem;
+}
+
+.mh-topnav-right {
+    margin-left: auto;
 }
 
 .nav-item {
@@ -53,13 +66,26 @@
 .nav-item ::deep a,
 .nav-item ::deep button.nav-link {
     color: #ffffff;
-    border-radius: 6px;
+    border-radius: 8px;
     height: 2.3rem;
     padding: 0 0.75rem;
     display: inline-flex;
     align-items: center;
     line-height: 2.3rem;
     white-space: nowrap;
+}
+
+.nav-item ::deep .mh-nav-icon-btn {
+    padding: 0 0.55rem;
+    min-width: 2.3rem;
+    justify-content: center;
+    gap: 0.35rem;
+}
+
+.mh-cart-badge {
+    font-size: 0.7rem;
+    line-height: 1;
+    padding: 0.22rem 0.42rem;
 }
 
 .nav-item ::deep a.active {
@@ -75,17 +101,30 @@
     .navbar-toggler:checked ~ .nav-scrollable {
         display: block;
         width: 100%;
+        flex: 0 0 100%;
         padding-bottom: 0.5rem;
     }
 
     .mh-topnav-links {
         flex-direction: column;
         align-items: stretch;
+        gap: 0.35rem;
+    }
+
+    .mh-topnav-left {
+        flex-direction: column;
+        align-items: stretch;
         gap: 0.2rem;
     }
 
-    .nav-item ::deep a,
-    .nav-item ::deep button.nav-link {
+    .mh-topnav-right {
+        margin-left: 0;
+        justify-content: flex-end;
+        padding-top: 0.25rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .mh-topnav-left .nav-item ::deep a {
         width: 100%;
     }
 }
@@ -98,8 +137,8 @@
     .nav-scrollable {
         display: flex;
         align-items: center;
-        width: auto;
-        margin-left: auto;
+        flex: 1 1 auto;
+        margin-left: 0;
         height: auto;
         overflow: visible;
         padding-bottom: 0;

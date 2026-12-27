@@ -80,7 +80,7 @@ public class AuthController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, new AuthResponseDto
         {
             Sucesso = true,
-            Mensagem = "Registo efetuado com sucesso! A sua conta encontra-se pendente de aprovação por um funcionário ou administrador.",
+            Mensagem = "Registo efetuado com sucesso! A sua conta encontra-se pendente de aprovação.",
             Email = novoUtilizador.Email,
             Nome = $"{novoUtilizador.Nome} {novoUtilizador.Apelido}".Trim(),
             Roles = new List<string> { RoleCliente }
@@ -95,7 +95,7 @@ public class AuthController : ControllerBase
         var email = dto.Email.Trim();
         var user = await _userManager.FindByEmailAsync(email);
 
-        // 1. Existe este email E a password bate certo com o PasswordHash da BD?
+        // verifica email e senha na bd
         if (user is null || !await _userManager.CheckPasswordAsync(user, dto.Password))
         {
             return Unauthorized(new AuthResponseDto
@@ -104,16 +104,16 @@ public class AuthController : ControllerBase
                 Mensagem = "Email ou palavra-passe inválidos."
             });
         }
-        // 2. Está Pendente?
+        // verifica se ta pendente
         if (string.Equals(user.Estado, "Pendente", StringComparison.OrdinalIgnoreCase))
         {
             return StatusCode(StatusCodes.Status403Forbidden, new AuthResponseDto
             {
                 Sucesso = false,
-                Mensagem = "A sua conta ainda está pendente de aprovação no Backoffice."
+                Mensagem = "A sua conta ainda está pendente de aprovação."
             });
         }
-        // 3. Está Inativo?
+        // verifica se está inativo
         if (!string.Equals(user.Estado, "Ativo", StringComparison.OrdinalIgnoreCase))
         {
             return StatusCode(StatusCodes.Status403Forbidden, new AuthResponseDto
@@ -122,7 +122,7 @@ public class AuthController : ControllerBase
                 Mensagem = "A sua conta encontra-se inativa."
             });
         }
-        // 4. Tudo OK! Vai buscar roles, gera o Token JWT e devolve 200 OK
+        // roles,, token jwt e resposta 200
         var roles = (await _userManager.GetRolesAsync(user)).ToList();
         var nomeCompleto = $"{user.Nome} {user.Apelido}".Trim();
         var token = GerarTokenJwt(user, nomeCompleto, roles);
@@ -138,7 +138,7 @@ public class AuthController : ControllerBase
         });
     }
 
-    // Devolve os dados do utilizador autenticado a partir do Token JWT (útil para testar no Swagger).
+    // devolve os dados do utilizador autenticado a partir do Token JWT
     [HttpGet("me")]
     [Authorize]
     public ActionResult<object> Me()
@@ -200,20 +200,20 @@ public class LoginDto
 public class RegistoClienteDto
 {
     [Required(ErrorMessage = "Indique o nome.")]
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "O nome não pode ter mais de {1} caracteres.")]
     public string Nome { get; set; } = string.Empty;
 
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "O apelido não pode ter mais de {1} caracteres.")]
     public string? Apelido { get; set; }
 
     [Required(ErrorMessage = "Indique o NIF.")]
-    [StringLength(20)]
+    [StringLength(20, ErrorMessage = "O NIF não pode ter mais de {1} caracteres.")]
     public string NIF { get; set; } = string.Empty;
 
-    [StringLength(200)]
+    [StringLength(200, ErrorMessage = "A morada não pode ter mais de {1} caracteres.")]
     public string? Morada { get; set; }
 
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "A localidade não pode ter mais de {1} caracteres.")]
     public string? Localidade { get; set; }
 
     [Required(ErrorMessage = "Indique o email.")]
