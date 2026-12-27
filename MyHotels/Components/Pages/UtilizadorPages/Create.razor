@@ -106,7 +106,7 @@
 
     private IEnumerable<string> RolesDisponiveis => isAdmin
         ? AppConfig.Roles
-        : [AppConfig.RoleCliente, AppConfig.RoleFornecedor];
+        : [AppConfig.RoleCliente];
 
     protected override async Task OnInitializedAsync()
     {

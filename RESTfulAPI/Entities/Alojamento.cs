@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using RESTfulAPI.Data;
 
 namespace RESTfulAPI.Entities;
 
@@ -41,9 +40,6 @@ public class Alojamento
 
     public int ModoDisponibilizacaoId { get; set; }
     public ModoDisponibilizacao? ModoDisponibilizacao { get; set; }
-
-    public string? FornecedorId { get; set; }
-    public ApplicationUser? Fornecedor { get; set; }
 
     public ICollection<Categoria> Categorias { get; set; } = new List<Categoria>();
     public ICollection<ItemReserva> ItensReserva { get; set; } = new List<ItemReserva>();

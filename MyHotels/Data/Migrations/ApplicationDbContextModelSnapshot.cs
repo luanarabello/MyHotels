@@ -285,9 +285,6 @@ namespace MyHotels.Migrations
                     b.Property<bool>("Disponivel")
                         .HasColumnType("bit");
 
-                    b.Property<string>("FornecedorId")
-                        .HasColumnType("nvarchar(450)");
-
                     b.Property<int>("HotelId")
                         .HasColumnType("int");
 
@@ -316,8 +313,6 @@ namespace MyHotels.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("FornecedorId");
 
                     b.HasIndex("HotelId");
 
@@ -564,11 +559,6 @@ namespace MyHotels.Migrations
 
             modelBuilder.Entity("MyHotels.Entities.Alojamento", b =>
                 {
-                    b.HasOne("MyHotels.Data.ApplicationUser", "Fornecedor")
-                        .WithMany()
-                        .HasForeignKey("FornecedorId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
                     b.HasOne("MyHotels.Entities.Hotel", "Hotel")
                         .WithMany("Alojamentos")
                         .HasForeignKey("HotelId")
@@ -580,8 +570,6 @@ namespace MyHotels.Migrations
                         .HasForeignKey("ModoDisponibilizacaoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Fornecedor");
 
                     b.Navigation("Hotel");
 

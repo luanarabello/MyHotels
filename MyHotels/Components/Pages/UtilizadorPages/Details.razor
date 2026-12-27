@@ -61,9 +61,6 @@ else
 
         <dt class="col-sm-3">Reservas efetuadas</dt>
         <dd class="col-sm-9">@totalReservas</dd>
-
-        <dt class="col-sm-3">Alojamentos fornecidos</dt>
-        <dd class="col-sm-9">@totalAlojamentosFornecidos</dd>
     </dl>
 
     <div class="d-flex gap-2">
@@ -82,7 +79,6 @@ else
     private ApplicationUser? utilizador;
     private List<string> roles = new();
     private int totalReservas;
-    private int totalAlojamentosFornecidos;
     private bool podeEditar;
     private bool aCarregar = true;
     private string? idCarregado;
@@ -119,7 +115,6 @@ else
         {
             roles = (await userManager.GetRolesAsync(utilizador)).ToList();
             totalReservas = await context.Reservas.CountAsync(r => r.ClienteId == utilizador.Id);
-            totalAlojamentosFornecidos = await context.Alojamentos.CountAsync(a => a.FornecedorId == utilizador.Id);
             podeEditar = isAdmin || (!roles.Contains(AppConfig.RoleAdmin) && !roles.Contains(AppConfig.RoleFuncionario));
         }
 

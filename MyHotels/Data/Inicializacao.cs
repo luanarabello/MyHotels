@@ -13,6 +13,9 @@ public static class Inicializacao
         var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var context = serviceProvider.GetRequiredService<ApplicationDbContext>();
 
+        // 0. Aplicar migrations pendentes automaticamente (ex.: RemoverFornecedor)
+        await context.Database.MigrateAsync();
+
         // 1. Criar Roles se não existirem
         foreach (var role in AppConfig.Roles)
         {
@@ -22,7 +25,7 @@ public static class Inicializacao
             }
         }
 
-        // 2. Garantir utilizadores de demonstração (Admin, Funcionário, Clientes Ativos/Pendente e Fornecedor)
+        // 2. Garantir utilizadores de demonstração (Admin, Funcionário e Clientes Ativos/Pendente)
         await GarantirUtilizadorAsync(userManager,
             email: "admin@myhotels.pt",
             password: "Admin#123",
@@ -78,16 +81,27 @@ public static class Inicializacao
             morada: "Rua de Santa Catarina, 88",
             localidade: "Porto");
 
-        var fornecedorParceiro = await GarantirUtilizadorAsync(userManager,
-            email: "fornecedor@myhotels.pt",
-            password: "Forn#123",
-            nome: "Atlântico",
-            apelido: "Hospitality",
-            role: AppConfig.RoleFornecedor,
-            estado: "Ativo",
-            nif: "509123456",
-            morada: "Av. dos Aliados, 210",
-            localidade: "Porto");
+        // Limpar eventual conta ou role legada "Fornecedor" (removida no enunciado atualizado)
+        var userFornecedorLegado = await userManager.FindByEmailAsync("fornecedor@myhotels.pt");
+        if (userFornecedorLegado is not null)
+        {
+            var temReservas = await context.Reservas.AnyAsync(r => r.ClienteId == userFornecedorLegado.Id);
+            if (!temReservas)
+            {
+                await userManager.DeleteAsync(userFornecedorLegado);
+            }
+        }
+
+        var roleFornecedorLegada = await roleManager.FindByNameAsync("Fornecedor");
+        if (roleFornecedorLegada is not null)
+        {
+            var utilizadoresNaRole = await userManager.GetUsersInRoleAsync("Fornecedor");
+            foreach (var u in utilizadoresNaRole)
+            {
+                await userManager.RemoveFromRoleAsync(u, "Fornecedor");
+            }
+            await roleManager.DeleteAsync(roleFornecedorLegada);
+        }
 
         // 3. Garantir Hotéis e Aparthoteis (com imagens reais em wwwroot/img/)
         var hotelLisboa = await GarantirHotelAsync(context,
@@ -173,7 +187,7 @@ public static class Inicializacao
             nome: "Suíte Presidencial Tejo",
             descricao: "Suíte ampla com cama king-size, varanda privada panorâmica e vista privilegiada para o rio Tejo.",
             capacidade: 2, precoBase: 200m, lucro: 20m, stock: 3,
-            hotelId: hotelLisboa.Id, modoId: modoPeqAlmoco.Id, fornecedorId: null,
+            hotelId: hotelLisboa.Id, modoId: modoPeqAlmoco.Id,
             imagem: "img/aloj_suite_tejo.jpg",
             categorias: [catSuite, catVistaMar, catVaranda]);
 
@@ -181,7 +195,7 @@ public static class Inicializacao
             nome: "Quarto Standard Lisboa",
             descricao: "Quarto luminoso e confortável com cama de casal, secretária de trabalho e casa de banho moderna.",
             capacidade: 2, precoBase: 90m, lucro: 15m, stock: 8,
-            hotelId: hotelLisboa.Id, modoId: modoSoAloj.Id, fornecedorId: null,
+            hotelId: hotelLisboa.Id, modoId: modoSoAloj.Id,
             imagem: "img/aloj_standard_lisboa.jpg",
             categorias: [catStandard]);
 
@@ -189,7 +203,7 @@ public static class Inicializacao
             nome: "Quarto Familiar Belém",
             descricao: "Quarto espaçoso ideal para famílias com cama de casal, sofá-cama confortável e varanda ensolarada.",
             capacidade: 4, precoBase: 150m, lucro: 18m, stock: 4,
-            hotelId: hotelLisboa.Id, modoId: modoMeiaPensao.Id, fornecedorId: null,
+            hotelId: hotelLisboa.Id, modoId: modoMeiaPensao.Id,
             imagem: "img/aloj_familiar_belem.jpg",
             categorias: [catFamiliar, catVaranda]);
 
@@ -197,7 +211,7 @@ public static class Inicializacao
             nome: "Quarto Duplo Ribeira",
             descricao: "Quarto acolhedor com decoração boutique e vista para as casas típicas da Ribeira do Porto.",
             capacidade: 2, precoBase: 110m, lucro: 10m, stock: 5,
-            hotelId: hotelPorto.Id, modoId: modoPeqAlmoco.Id, fornecedorId: null,
+            hotelId: hotelPorto.Id, modoId: modoPeqAlmoco.Id,
             imagem: "img/aloj_standard_lisboa.jpg",
             categorias: [catStandard]);
 
@@ -205,7 +219,7 @@ public static class Inicializacao
             nome: "Suíte Douro Panorâmica",
             descricao: "Suíte elegante com sala de estar, acesso ao spa e vista deslumbrante sobre o Douro.",
             capacidade: 2, precoBase: 165m, lucro: 20m, stock: 2,
-            hotelId: hotelPorto.Id, modoId: modoMeiaPensao.Id, fornecedorId: fornecedorParceiro?.Id,
+            hotelId: hotelPorto.Id, modoId: modoMeiaPensao.Id,
             imagem: "img/aloj_suite_tejo.jpg",
             categorias: [catSuite, catVaranda, catPiscinaSpa]);
 
@@ -213,7 +227,7 @@ public static class Inicializacao
             nome: "Estúdio T0 Frente Mar",
             descricao: "Estúdio moderno equipado com kitchenette completa e terraço privativo voltado para o mar.",
             capacidade: 2, precoBase: 80m, lucro: 25m, stock: 6,
-            hotelId: hotelAlgarve.Id, modoId: modoSoAloj.Id, fornecedorId: null,
+            hotelId: hotelAlgarve.Id, modoId: modoSoAloj.Id,
             imagem: "img/aloj_t0_mar.jpg",
             categorias: [catT0, catVistaMar]);
 
@@ -221,7 +235,7 @@ public static class Inicializacao
             nome: "Apartamento T1 Família (Brevemente)",
             descricao: "Apartamento T1 em fase final de renovação, disponível atualmente apenas para consulta no catálogo.",
             capacidade: 4, precoBase: 140m, lucro: 20m, stock: 0,
-            hotelId: hotelAlgarve.Id, modoId: modoListagem.Id, fornecedorId: null,
+            hotelId: hotelAlgarve.Id, modoId: modoListagem.Id,
             imagem: "img/aloj_t1_algarve.jpg",
             categorias: [catT1]);
 
@@ -229,7 +243,7 @@ public static class Inicializacao
             nome: "Apartamento T2 Praia & Piscina",
             descricao: "Apartamento amplo com dois quartos, cozinha equipada e terraço com vista para a piscina e oceano.",
             capacidade: 6, precoBase: 180m, lucro: 20m, stock: 3,
-            hotelId: hotelAlgarve.Id, modoId: modoPeqAlmoco.Id, fornecedorId: fornecedorParceiro?.Id,
+            hotelId: hotelAlgarve.Id, modoId: modoPeqAlmoco.Id,
             imagem: "img/aloj_t2_algarve.jpg",
             categorias: [catT2, catVistaMar, catPiscinaSpa]);
 
@@ -237,7 +251,7 @@ public static class Inicializacao
             nome: "Quarto Standard Académico",
             descricao: "Quarto funcional e tranquilo com secretária ampla e vista sobre a zona histórica de Coimbra.",
             capacidade: 2, precoBase: 65m, lucro: 15m, stock: 10,
-            hotelId: hotelCoimbra.Id, modoId: modoSoAloj.Id, fornecedorId: null,
+            hotelId: hotelCoimbra.Id, modoId: modoSoAloj.Id,
             imagem: "img/aloj_standard_lisboa.jpg",
             categorias: [catStandard]);
 
@@ -245,7 +259,7 @@ public static class Inicializacao
             nome: "Quarto Familiar Alta",
             descricao: "Quarto amplo para até 4 hóspedes, próximo da Universidade de Coimbra e do Parque Verde.",
             capacidade: 4, precoBase: 105m, lucro: 15m, stock: 4,
-            hotelId: hotelCoimbra.Id, modoId: modoPeqAlmoco.Id, fornecedorId: null,
+            hotelId: hotelCoimbra.Id, modoId: modoPeqAlmoco.Id,
             imagem: "img/aloj_familiar_belem.jpg",
             categorias: [catFamiliar]);
 
@@ -253,7 +267,7 @@ public static class Inicializacao
             nome: "Apartamento T1 Jardim Atlântico",
             descricao: "Apartamento T1 rodeado de jardins subtropicais com varanda privada e vista sobre o Atlântico.",
             capacidade: 3, precoBase: 150m, lucro: 20m, stock: 4,
-            hotelId: hotelMadeira.Id, modoId: modoMeiaPensao.Id, fornecedorId: null,
+            hotelId: hotelMadeira.Id, modoId: modoMeiaPensao.Id,
             imagem: "img/aloj_madeira_t1.jpg",
             categorias: [catT1, catVistaMar, catVaranda]);
 
@@ -261,7 +275,7 @@ public static class Inicializacao
             nome: "Penthouse T2 Oceano (Brevemente)",
             descricao: "Cobertura exclusiva de luxo com vista panorâmica de 180 graus sobre o Atlântico (apenas consulta).",
             capacidade: 5, precoBase: 260m, lucro: 25m, stock: 0,
-            hotelId: hotelMadeira.Id, modoId: modoListagem.Id, fornecedorId: null,
+            hotelId: hotelMadeira.Id, modoId: modoListagem.Id,
             imagem: "img/aloj_madeira_t2.jpg",
             categorias: [catT2, catVistaMar, catPiscinaSpa]);
 
@@ -526,7 +540,6 @@ public static class Inicializacao
         int stock,
         int hotelId,
         int modoId,
-        string? fornecedorId,
         string imagem,
         List<Categoria> categorias)
     {
@@ -560,7 +573,6 @@ public static class Inicializacao
             Imagem = imagem,
             HotelId = hotelId,
             ModoDisponibilizacaoId = modoId,
-            FornecedorId = fornecedorId,
             Categorias = categorias
         };
 

@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using MyHotels.Data;
 
 namespace MyHotels.Entities;
 
@@ -49,10 +48,6 @@ public class Alojamento
     [Range(1, int.MaxValue, ErrorMessage = "Escolha o modo de disponibilização.")]
     public int ModoDisponibilizacaoId { get; set; }
     public ModoDisponibilizacao? ModoDisponibilizacao { get; set; }
-
-    // Relação 0..1 : N com Fornecedor (opcional)
-    public string? FornecedorId { get; set; }
-    public ApplicationUser? Fornecedor { get; set; }
 
     // Relação N : M com Categoria
     public ICollection<Categoria> Categorias { get; set; } = new List<Categoria>();

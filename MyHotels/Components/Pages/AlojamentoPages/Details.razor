@@ -99,11 +99,6 @@ else
                         <dt class="col-sm-4 text-muted">Stock</dt>
                         <dd class="col-sm-8">@alojamento.Stock unidade(s)</dd>
 
-                        <dt class="col-sm-4 text-muted">Fornecedor</dt>
-                        <dd class="col-sm-8">
-                            @(alojamento.Fornecedor is not null ? $"{alojamento.Fornecedor.Nome} {alojamento.Fornecedor.Apelido} ({alojamento.Fornecedor.Email})" : "Próprio MyHotels")
-                        </dd>
-
                         <dt class="col-sm-4 text-muted">Vendas / Reservas</dt>
                         <dd class="col-sm-8">@totalVendas registo(s) em reservas</dd>
                     </dl>
@@ -136,7 +131,6 @@ else
             .AsNoTracking()
             .Include(a => a.Hotel)
             .Include(a => a.ModoDisponibilizacao)
-            .Include(a => a.Fornecedor)
             .Include(a => a.Categorias)
             .FirstOrDefaultAsync(a => a.Id == Id);
 

@@ -1,6 +1,5 @@
 @page "/alojamentos/edit"
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
 @using MyHotels.Data
 @using MyHotels.Entities
@@ -9,7 +8,6 @@
 @attribute [Authorize(Roles = AppConfig.RoleAdmin + "," + AppConfig.RoleFuncionario)]
 
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
-@inject UserManager<ApplicationUser> UserManager
 @inject NavigationManager NavigationManager
 @inject ImagemService Imagens
 
@@ -108,24 +106,13 @@ else
                             <ValidationMessage For="() => Alojamento.Stock" class="text-danger small" />
                         </div>
 
-                        <div class="col-sm-6 col-md-3">
+                        <div class="col-sm-6 col-md-4">
                             <label for="capacidade" class="form-label">Capacidade (pessoas) <span class="text-danger">*</span></label>
                             <InputNumber id="capacidade" @bind-Value="Alojamento.CapacidadePessoas" class="form-control" min="1" max="20" />
                             <ValidationMessage For="() => Alojamento.CapacidadePessoas" class="text-danger small" />
                         </div>
 
-                        <div class="col-sm-6 col-md-4">
-                            <label for="fornecedorId" class="form-label">Fornecedor (opcional)</label>
-                            <InputSelect id="fornecedorId" @bind-Value="Alojamento.FornecedorId" class="form-select">
-                                <option value="">Próprio MyHotels</option>
-                                @foreach (var forn in fornecedores)
-                                {
-                                    <option value="@forn.Id">@($"{forn.Nome} {forn.Apelido}".Trim()) (@forn.Email)</option>
-                                }
-                            </InputSelect>
-                        </div>
-
-                        <div class="col-md-5">
+                        <div class="col-md-8">
                             <label for="imagem" class="form-label">Substituir imagem</label>
                             <InputFile id="imagem"
                                        OnChange="AoSelecionarFicheiroAsync"
@@ -263,7 +250,6 @@ else
     private List<ModoDisponibilizacao> modos = [];
     private List<Categoria> categorias = [];
     private List<GrupoCategoria> gruposCategorias = [];
-    private List<ApplicationUser> fornecedores = [];
     private HashSet<int> categoriasSelecionadasIds = [];
 
     private IBrowserFile? ficheiroSelecionado;
@@ -297,7 +283,6 @@ else
         }
 
         Alojamento = alojDb;
-        Alojamento.FornecedorId ??= string.Empty;
         categoriasSelecionadasIds = alojDb.Categorias.Select(c => c.Id).ToHashSet();
 
         hoteis = await context.Hoteis.AsNoTracking().OrderBy(h => h.Nome).ToListAsync();
@@ -309,9 +294,6 @@ else
             .ThenBy(c => c.Nome)
             .ToListAsync();
         gruposCategorias = ConstruirGruposCategorias(categorias);
-
-        var usersFornecedores = await UserManager.GetUsersInRoleAsync(AppConfig.RoleFornecedor);
-        fornecedores = usersFornecedores.OrderBy(u => u.Nome).ThenBy(u => u.Email).ToList();
     }
 
     private static List<GrupoCategoria> ConstruirGruposCategorias(List<Categoria> todas)
@@ -482,7 +464,6 @@ else
             alojDb.Ativo = Alojamento.Ativo;
             alojDb.HotelId = Alojamento.HotelId;
             alojDb.ModoDisponibilizacaoId = Alojamento.ModoDisponibilizacaoId;
-            alojDb.FornecedorId = string.IsNullOrWhiteSpace(Alojamento.FornecedorId) ? null : Alojamento.FornecedorId;
 
             // Sincronizar relação N:M com Categorias
             var categoriasDb = await context.Categorias

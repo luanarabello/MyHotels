@@ -33,7 +33,5 @@ public class Alojamento
     public int ModoDisponibilizacaoId { get; set; }
     public ModoDisponibilizacao? ModoDisponibilizacao { get; set; }
 
-    public string? FornecedorId { get; set; }
-
     public List<Categoria> Categorias { get; set; } = new();
 }

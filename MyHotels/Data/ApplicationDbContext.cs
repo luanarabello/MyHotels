@@ -60,11 +60,5 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .WithMany(m => m.Alojamentos)
             .HasForeignKey(a => a.ModoDisponibilizacaoId)
             .OnDelete(DeleteBehavior.Restrict);
-
-        builder.Entity<Alojamento>()
-            .HasOne(a => a.Fornecedor)
-            .WithMany()
-            .HasForeignKey(a => a.FornecedorId)
-            .OnDelete(DeleteBehavior.SetNull);
     }
 }

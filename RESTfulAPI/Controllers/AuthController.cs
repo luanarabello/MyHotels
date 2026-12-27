@@ -129,7 +129,7 @@ public class AuthController : ControllerBase
             return StatusCode(StatusCodes.Status403Forbidden, new AuthResponseDto
             {
                 Sucesso = false,
-                Mensagem = "Esta aplicação é exclusiva para clientes. Administradores e funcionários devem aceder pelo Backoffice."
+                Mensagem = "Esta área é exclusiva para clientes."
             });
         }
 

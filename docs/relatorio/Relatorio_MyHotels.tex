@@ -212,7 +212,6 @@ O modelo de dados da plataforma foi concebido para suportar múltiplos hotéis e
 
     \draw[rel] (hotel.north) |- node[lbl, pos=0.25, left]{tem (1:N)} ([yshift=-0.22cm]aloj.west);
     \draw[rel] (aloj.south)  -- node[lbl, right]{incluído em (1:N)} (item.north);
-    \draw[rel] (user.north)  |- node[lbl, pos=0.25, right]{fornece (0..1:N)} ([yshift=-0.22cm]aloj.east);
 
     \draw[rel] (hotel.south) |- node[lbl, pos=0.25, left]{recebe (1:N)} (res.west);
     \draw[rel] (res.north)   -- node[lbl, right]{contém (1:1..N)} (item.south);
@@ -266,7 +265,7 @@ Para assegurar consistência funcional e integridade dos dados em todas as camad
     \item \textbf{Integridade referencial e eliminação segura:} hotéis com alojamentos ou reservas, categorias com subcategorias ou alojamentos, modos em uso, e alojamentos ou clientes com reservas associadas não podem ser eliminados fisicamente, recorrendo-se à inativação lógica (\texttt{Ativo = false} ou \texttt{Estado = "Inativo"}).
     \item \textbf{Hierarquia, ordem e exclusividade de categorias:} o campo \texttt{Ordem} é sempre $\ge 1$; impede-se a criação de ciclos na associação de categorias pai; um alojamento não pode combinar simultaneamente categorias da árvore \textit{Quartos} e da árvore \textit{Apartamentos}; e a filtragem por categoria pai inclui automaticamente todas as suas subcategorias descendentes.
     \item \textbf{Gestão segura de imagens:} o carregamento valida a extensão (\texttt{.jpg}, \texttt{.jpeg}, \texttt{.png}, \texttt{.gif}, \texttt{.webp}), o tipo MIME (\texttt{image/*}) e o limite máximo de 2~MB, atribuindo nomes únicos (\texttt{GUID}) em \texttt{wwwroot/img/} e removendo ficheiros substituídos apenas após confirmação na base de dados.
-    \item \textbf{Hierarquia de gestão de utilizadores, separação de aplicações e proteção da própria conta:} apenas um \texttt{Administrador} pode gerir contas ou perfis de \texttt{Administrador} e \texttt{Funcionário}; um \texttt{Funcionário} apenas gere contas de \texttt{Cliente} e \texttt{Fornecedor}. Nenhum utilizador pode desativar ou eliminar a própria conta nem retirar de si próprio o perfil \texttt{Administrador}. Em conformidade com a Secção~8 do enunciado, contas de \texttt{Administrador}, \texttt{Funcionário} e \texttt{Fornecedor} estão bloqueadas na autenticação da aplicação pública (\texttt{HTTP 403}), sendo os endpoints de reservas protegidos por \texttt{[Authorize(Roles = "Cliente")]}.
+    \item \textbf{Hierarquia de gestão de utilizadores, separação de aplicações e proteção da própria conta:} apenas um \texttt{Administrador} pode gerir contas ou perfis de \texttt{Administrador} e \texttt{Funcionário}; um \texttt{Funcionário} apenas gere contas de \texttt{Cliente}. Nenhum utilizador pode desativar ou eliminar a própria conta nem retirar de si próprio o perfil \texttt{Administrador}. Em conformidade com a Secção~8 do enunciado, contas de \texttt{Administrador} e \texttt{Funcionário} estão bloqueadas na autenticação da aplicação pública (\texttt{HTTP 403}), os endpoints de reservas exigem \texttt{[Authorize(Roles = "Cliente")]}, e o login da aplicação de gestão (\texttt{MyHotels}) aceita apenas contas \texttt{Administrador} ou \texttt{Funcionário} no estado \texttt{Ativo}, recusando clientes ou contas inativas/pendentes.
     \item \textbf{Workflow de reservas, pagamento simulado e segurança na API:} a reserva é criada em \texttt{Pendente} com desconto imediato de stock e cálculo de $\text{ValorTotal} = \sum(\text{PrecoFinal} \times \text{Quantidade} \times \text{Noites})$ no servidor. Na API, o \texttt{ClienteId} é sempre obtido do Token JWT (\texttt{ClaimTypes.NameIdentifier}) e o pagamento simulado (\texttt{4242...} aprova com referência \texttt{SIM-...}; \texttt{4000...} recusa com \texttt{HTTP 402}) ocorre antes de alterar stocks, sem nunca persistir dados de cartão. No Backoffice, a rejeição repõe stock e a expedição (\texttt{Expedida}, voucher \texttt{MYH-XXXXXX}) exige estado \texttt{Confirmada} e \texttt{Pago = true}.
 \end{enumerate}
 
@@ -278,7 +277,7 @@ Para assegurar consistência funcional e integridade dos dados em todas as camad
 \section{Backoffice (\texttt{MyHotels})}
 
 \paragraph{Layout, navegação, seed e localização}
-Adaptação do \texttt{MainLayout} e \texttt{NavMenu} com as secções \textit{Catálogo} e \textit{Operações} protegidas com \texttt{<AuthorizeView Roles="Administrador,Funcionario">}, página inicial com indicadores em tempo real, página \textit{Sobre}, serviço \texttt{ImagemService} com fallback \texttt{placeholder.svg}, tradução integral das mensagens do Identity para português (\texttt{PortugueseIdentityErrorDescriber}), cultura \texttt{pt-PT} e inicialização idempotente de dados de demonstração (\texttt{Inicializacao.SeedAsync}: 5 hotéis e aparthoteis, 12 alojamentos com fotografias reais em \texttt{wwwroot/img/}, 12 categorias e subcategorias, 4 modos de disponibilização e 6 contas de exemplo).
+Adaptação do \texttt{MainLayout} e \texttt{NavMenu} com as secções \textit{Catálogo} e \textit{Operações} protegidas com \texttt{<AuthorizeView Roles="Administrador,Funcionario">}, página inicial com indicadores em tempo real, página \textit{Sobre}, serviço \texttt{ImagemService} com fallback \texttt{placeholder.svg}, tradução integral das mensagens do Identity para português (\texttt{PortugueseIdentityErrorDescriber}), cultura \texttt{pt-PT} e inicialização idempotente de dados de demonstração (\texttt{Inicializacao.SeedAsync}: 5 hotéis e aparthoteis, 12 alojamentos com fotografias reais em \texttt{wwwroot/img/}, 12 categorias e subcategorias, 4 modos de disponibilização e 5 contas de exemplo).
 
 \paragraph{Gestão do catálogo}
 Implementação dos módulos CRUD completos para \textbf{Hotéis e Aparthoteis} (\texttt{/hoteis}), \textbf{Categorias e Subcategorias} (\texttt{/categorias}), \textbf{Modos de Disponibilização} (\texttt{/modos-disponibilizacao}) e \textbf{Alojamentos} (\texttt{/alojamentos}), incluindo listagens em \texttt{QuickGrid} com ordenação, paginação e filtros combináveis, gestão rápida de stock, classificação múltipla \texttt{N:M} e upload validado de imagens.
@@ -329,8 +328,7 @@ A Tabela~\ref{tab:credenciais} apresenta as credenciais dos utilizadores de test
     Funcionário & \texttt{func@myhotels.pt} & \texttt{Func\#123} & Ativo & Backoffice (\texttt{MyHotels}) \\
     Cliente & \texttt{cliente@myhotels.pt} & \texttt{Cliente\#123} & Ativo & Frontends (\texttt{MyHotelsWeb} e \texttt{MyHotelsMAUI}) \\
     Cliente & \texttt{maria.silva@exemplo.com} & \texttt{Cliente\#123} & Ativo & Frontends (\texttt{MyHotelsWeb} e \texttt{MyHotelsMAUI}) \\
-    Cliente & \texttt{joao.pendente@exemplo.com} & \texttt{Cliente\#123} & Pendente & Teste de bloqueio (\texttt{403}) e aprovação no Backoffice \\
-    Fornecedor & \texttt{fornecedor@myhotels.pt} & \texttt{Forn\#123} & Ativo & Associado a alojamentos no Backoffice \\
+    Cliente & \texttt{joao.pendente@exemplo.com} & \texttt{Cliente\#123} & Pendente & Teste de bloqueio (\texttt{403}) e aprovação na gestão \\
     \bottomrule
 \end{tabularx}
 \caption{Credenciais de acesso dos utilizadores de demonstração.}
@@ -412,7 +410,7 @@ Comprova que registos com dependências na base de dados não podem ser eliminad
 \end{figure}
 
 \paragraph{Gestão de utilizadores e hierarquia de permissões}
-Valida as regras de autorização da Secção~8 do enunciado no módulo \texttt{/utilizadores}. Ao iniciar sessão como \texttt{Funcionário} (\texttt{func@myhotels.pt}), o sistema permite ativar clientes pendentes (\texttt{joao.pendente@exemplo.com}) e gerir contas de \texttt{Cliente} e \texttt{Fornecedor}, mas restringe apenas a \textit{Detalhes} quer a conta do \texttt{Administrador} quer a própria conta (\textit{A tua conta}), impedindo a auto-desativação ou auto-eliminação (Figura~\ref{fig:bo_utilizadores}).
+Valida as regras de autorização da Secção~8 do enunciado no módulo \texttt{/utilizadores}. Ao iniciar sessão como \texttt{Funcionário} (\texttt{func@myhotels.pt}), o sistema permite ativar clientes pendentes (\texttt{joao.pendente@exemplo.com}) e gerir contas de \texttt{Cliente}, mas restringe apenas a \textit{Detalhes} quer a conta do \texttt{Administrador} quer a própria conta (\textit{A tua conta}), impedindo a auto-desativação ou auto-eliminação (Figura~\ref{fig:bo_utilizadores}).
 
 \begin{figure}[H]
     \centering
@@ -525,7 +523,7 @@ Ao longo do desenvolvimento surgiram vários desafios técnicos relevantes, supe
 A solução destaca-se pela coerência arquitetural entre os cinco projetos e pela reutilização efetiva da interface pública e da lógica de cliente na \texttt{RCLMyHotels}, garantindo paridade visual e funcional entre Web e MAUI com uma única folha de estilos. Do ponto de vista de segurança, todas as validações críticas --- extração de \texttt{ClienteId} a partir do Token JWT, recálculo de \texttt{PrecoFinal} e \texttt{ValorTotal} no servidor, controlo de permissões entre \texttt{Administrador} e \texttt{Funcionário}, proteção contra auto-eliminação, DTOs contra \textit{over-posting} e inativação lógica --- são aplicadas no servidor. A organização colaborativa em branches Git independentes (\texttt{feat/catalogo} e \texttt{feat/reservas-auth}) permitiu uma integração limpa e controlada na \texttt{main}.
 
 \paragraph{Aspetos a melhorar e trabalho futuro}
-Embora o modelo de dados e o Backoffice já suportem a associação opcional de fornecedores aos alojamentos e a gestão de contas com perfil \texttt{Fornecedor}, numa evolução futura seria vantajoso disponibilizar uma área dedicada a esse perfil para submissão autónoma de propostas de alojamentos. Seria também útil complementar o controlo atual de stock com verificação de disponibilidade por sobreposição de datas (\texttt{DataCheckIn} / \texttt{DataCheckOut}) por unidade, adicionar testes automatizados (unitários e de integração) e substituir a simulação de pagamento por um gateway externo real em ambiente de produção.
+Como evoluções futuras, seria útil complementar o controlo atual de stock com verificação de disponibilidade por sobreposição de datas (\texttt{DataCheckIn} / \texttt{DataCheckOut}) por unidade, adicionar testes automatizados (unitários e de integração) e substituir a simulação de pagamento por um gateway externo real em ambiente de produção.
 
 \section{Conclusão}
 

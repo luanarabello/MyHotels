@@ -10,11 +10,10 @@
 
 | Nome Completo | Nº de Aluno | Ramo | Curso |
 | :--- | :---: | :--- | :--- |
-| Luana Senra Rabello | `2024129510` | Desenvolvimento de Aplicações (`DA`) | LEI — Diurno (`D`) |
-| Thuane Vitória Vieira de Lyra | `2024144204` | Sistemas de Informação (`SI`) | LEI — Diurno (`D`) |
+| Luana Senra Rabello | `2024129510` | Desenvolvimento de Aplicações (`RDA`) | LEI — Diurno (`D`) |
+| Thuane Vitória Vieira de Lyra | `2024144204` | Sistemas de Informação (`RSI`) | LEI — Diurno (`D`) |
 
-- `LuanaSenraRabello2024129510DAD`
-- `ThuaneVitoriaVieiraDeLyra2024144204SID`
+- **Identificação do grupo (Secção 13):** `LuanaSenraRabello2024129510RDADThuaneVitoriaVieiraDeLyra2024144204RSID`
 
 ---
 
@@ -22,9 +21,8 @@
 
 | Perfil | Username / Email | Password | Estado | Aplicação |
 | :--- | :--- | :--- | :---: | :--- |
-| Administrador | `admin@myhotels.pt` | `Admin#123` | Ativo | Backoffice (`MyHotels`) |
-| Funcionário | `func@myhotels.pt` | `Func#123` | Ativo | Backoffice (`MyHotels`) |
+| Administrador | `admin@myhotels.pt` | `Admin#123` | Ativo | Gestão de Hotéis (`MyHotels`) |
+| Funcionário | `func@myhotels.pt` | `Func#123` | Ativo | Gestão de Hotéis (`MyHotels`) |
 | Cliente | `cliente@myhotels.pt` | `Cliente#123` | Ativo | Aplicação pública (`MyHotelsWeb` / `MyHotelsMAUI`) |
 | Cliente | `maria.silva@exemplo.com` | `Cliente#123` | Ativo | Aplicação pública (`MyHotelsWeb` / `MyHotelsMAUI`) |
-| Cliente | `joao.pendente@exemplo.com` | `Cliente#123` | Pendente | Teste de aprovação no Backoffice |
-| Fornecedor | `fornecedor@myhotels.pt` | `Forn#123` | Ativo | Gestão no Backoffice (`MyHotels`) |
+| Cliente | `joao.pendente@exemplo.com` | `Cliente#123` | Pendente | Teste de aprovação (`MyHotels`) |
