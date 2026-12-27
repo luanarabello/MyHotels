@@ -8,9 +8,7 @@ namespace RESTfulAPI.Controllers;
 [Route("api/[controller]")]
 public class CategoriasController(ICategoriaRepository categoriaRepository) : ControllerBase
 {
-    /// <summary>
-    /// Lista todas as categorias (ou apenas as categorias principais se apenasPrincipais=true), ordenadas por Ordem.
-    /// </summary>
+    // Lista todas as categorias (ou apenas as categorias principais se apenasPrincipais=true), ordenadas por Ordem.
     [HttpGet]
     public async Task<ActionResult<List<Categoria>>> ObterTodas([FromQuery] bool apenasPrincipais = false)
     {
@@ -18,9 +16,7 @@ public class CategoriasController(ICategoriaRepository categoriaRepository) : Co
         return Ok(categorias);
     }
 
-    /// <summary>
-    /// Devolve o detalhe de uma categoria e as suas subcategorias.
-    /// </summary>
+    // Devolve o detalhe de uma categoria e as suas subcategorias.
     [HttpGet("{id:int}")]
     public async Task<ActionResult<Categoria>> ObterPorId(int id)
     {

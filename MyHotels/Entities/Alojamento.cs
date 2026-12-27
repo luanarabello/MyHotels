@@ -4,9 +4,7 @@ using MyHotels.Data;
 
 namespace MyHotels.Entities;
 
-/// <summary>
-/// Representa um quarto ou apartamento ("produto") pertencente a um Hotel/Aparthotel.
-/// </summary>
+// Representa um quarto ou apartamento ("produto") pertencente a um Hotel/Aparthotel.
 public class Alojamento
 {
     public int Id { get; set; }

@@ -4,9 +4,7 @@ using RESTfulAPI.Entities;
 
 namespace RESTfulAPI.Repositories;
 
-/// <summary>
-/// Implementação EF Core de IAlojamentoRepository com suporte a filtros hierárquicos de categoria e destaque aleatório.
-/// </summary>
+// Implementação EF Core de IAlojamentoRepository com suporte a filtros hierárquicos de categoria e destaque aleatório.
 public class AlojamentoRepository(AppDbContext context) : IAlojamentoRepository
 {
     public async Task<List<Alojamento>> ObterAsync(

@@ -2,10 +2,8 @@ using RCLMyHotels.Data.Interfaces;
 
 namespace MyHotelsMAUI.Services;
 
-/// <summary>
-/// Implementação de IArmazenamentoLocal para dispositivos nativos (Windows e Android):
-/// usa SecureStorage.Default (cofre seguro nativo do sistema operativo) com fallback seguro para Preferences.
-/// </summary>
+// Implementação de IArmazenamentoLocal para dispositivos nativos (Windows e Android):
+// usa SecureStorage.Default (cofre seguro nativo do sistema operativo) com fallback seguro para Preferences.
 public class ArmazenamentoMaui : IArmazenamentoLocal
 {
     public async Task<string?> LerAsync(string chave)

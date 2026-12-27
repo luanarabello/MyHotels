@@ -5,9 +5,7 @@ using RESTfulAPI.Services;
 
 namespace RESTfulAPI.Repositories;
 
-/// <summary>
-/// Implementação do contrato IReservaRepository usando EF Core (AppDbContext).
-/// </summary>
+// Implementação do contrato IReservaRepository usando EF Core (AppDbContext).
 public class ReservaRepository : IReservaRepository
 {
     private readonly AppDbContext _context;

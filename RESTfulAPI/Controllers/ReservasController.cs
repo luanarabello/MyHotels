@@ -18,9 +18,7 @@ public class ReservasController : ControllerBase
         _reservaRepository = reservaRepository;
     }
 
-    /// <summary>
-    /// Devolve o histórico de reservas do cliente autenticado (via Token JWT).
-    /// </summary>
+    // Devolve o histórico de reservas do cliente autenticado (via Token JWT).
     [HttpGet("minhas")]
     public async Task<ActionResult<List<Reserva>>> ObterMinhas()
     {
@@ -34,9 +32,7 @@ public class ReservasController : ControllerBase
         return Ok(reservas);
     }
 
-    /// <summary>
-    /// Devolve os detalhes de uma reserva específica pertencente ao cliente autenticado.
-    /// </summary>
+    // Devolve os detalhes de uma reserva específica pertencente ao cliente autenticado.
     [HttpGet("{id:int}")]
     public async Task<ActionResult<Reserva>> ObterPorId(int id)
     {
@@ -55,10 +51,8 @@ public class ReservasController : ControllerBase
         return Ok(reserva);
     }
 
-    /// <summary>
-    /// Cria uma nova reserva para o cliente autenticado (valida 1 único hotel, ParaReserva, Stock,
-    /// calcula ValorTotal no servidor, simula pagamento e atualiza stocks).
-    /// </summary>
+    // Cria uma nova reserva para o cliente autenticado (valida 1 único hotel, ParaReserva, Stock,
+    // calcula ValorTotal no servidor, simula pagamento e atualiza stocks).
     [HttpPost]
     public async Task<ActionResult<ReservaRespostaDto>> Criar([FromBody] CriarReservaDto dto)
     {

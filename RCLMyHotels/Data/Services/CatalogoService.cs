@@ -5,9 +5,7 @@ using RCLMyHotels.Entities;
 
 namespace RCLMyHotels.Data.Services;
 
-/// <summary>
-/// Implementação de ICatalogoService para Web e MAUI: consome os endpoints públicos de catálogo da RESTfulAPI via HttpClient.
-/// </summary>
+// Implementação de ICatalogoService para Web e MAUI: consome os endpoints públicos de catálogo da RESTfulAPI via HttpClient.
 public class CatalogoService : ICatalogoService
 {
     private static readonly JsonSerializerOptions JsonOptions = new()

@@ -4,9 +4,7 @@ using RESTfulAPI.Entities;
 
 namespace RESTfulAPI.Repositories;
 
-/// <summary>
-/// Implementação EF Core de ICategoriaRepository.
-/// </summary>
+// Implementação EF Core de ICategoriaRepository.
 public class CategoriaRepository(AppDbContext context) : ICategoriaRepository
 {
     public async Task<List<Categoria>> ObterTodasAsync(bool apenasPrincipais = false)

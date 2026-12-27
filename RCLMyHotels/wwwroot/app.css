@@ -123,6 +123,7 @@ h1:focus {
 }
 
 .page > .sidebar nav.flex-column {
+    display: flex !important;
     flex-direction: row !important;
     flex-wrap: wrap;
     align-items: center;

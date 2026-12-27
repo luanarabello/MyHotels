@@ -1,0 +1,480 @@
+\documentclass[11pt,a4paper]{report}
+
+% --- Codificação, idioma e tipografia (compatível com pdfLaTeX no Overleaf) ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\DeclareUnicodeCharacter{20AC}{\texteuro}
+
+% --- Margens, tabelas, figuras e ligações ---
+\usepackage[top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{isecRed}{HTML}{D9231B}
+\definecolor{grayLine}{HTML}{999999}
+\definecolor{grayText}{HTML}{555555}
+
+% --- Caixa discreta para reservar o espaço das capturas de ecrã antes dos prints finais ---
+\newcommand{\figplaceholder}[2]{%
+    \fcolorbox{grayLine}{black!3}{%
+        \parbox{0.92\textwidth}{%
+            \centering
+            \vspace{1.2cm}
+            {\small\color{grayText}\textbf{[Inserir captura de ecrã: \texttt{#1}]}}\\[0.25cm]
+            {\footnotesize\color{grayText}#2}
+            \vspace{1.2cm}
+        }%
+    }%
+}
+
+\begin{document}
+
+% =========================================================================
+% CAPA (estilo académico minimalista ISEC)
+% =========================================================================
+\begin{titlepage}
+    \centering
+    \vspace*{0.6cm}
+
+    % Se quiser usar a imagem oficial do logótipo do ISEC, faça upload de isec_logo.png
+    % para o Overleaf, descomente a linha seguinte e apague o bloco tikzpicture abaixo:
+    % \includegraphics[width=2.3cm]{isec_logo.png}\\[0.8cm]
+    \begin{tikzpicture}[scale=0.55]
+        \fill[isecRed]
+            (-1.45,0) -- (-1.45,1.45) arc (180:0:1.45) -- (1.45,0) --
+            (0.75,0) -- (0.75,1.45) arc (0:180:0.75) -- (-0.75,0) -- cycle;
+    \end{tikzpicture}\\[0.8cm]
+
+    {\normalsize Instituto Superior de Engenharia de Coimbra\\[0.15cm]
+    Departamento de Engenharia Informática e de Sistemas\par}
+
+    \vspace{1.2cm}
+    {\normalsize Programação Web\\[0.15cm]
+    Licenciatura em Engenharia Informática\par}
+
+    \vspace{2.8cm}
+    {\LARGE\bfseries MyHotels: Plataforma de gestão e\\[0.25cm]
+    reserva de alojamentos\par}
+
+    \vspace{1.0cm}
+    {\normalsize Trabalho prático\par}
+
+    \vfill
+
+    {\normalsize Autores:\par}
+    \vspace{0.5cm}
+    {\normalsize
+        Luana Senra Rabello - 2024129510\\[0.15cm]
+        Thuane Vitória Vieira de Lyra - 2024144204\par}
+
+    \vspace{1.0cm}
+    % Se pretender indicar o nome do docente na capa, descomente a linha abaixo:
+    % {\normalsize Docente: Nome do Docente\par}\vspace{0.4cm}
+    {\normalsize Coimbra, dezembro de 2026\par}
+    \vspace*{0.6cm}
+\end{titlepage}
+
+% =========================================================================
+% ÍNDICES
+% =========================================================================
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+
+% =========================================================================
+% CAPÍTULO 1 — INTRODUÇÃO
+% =========================================================================
+\chapter{Introdução}
+
+O presente trabalho prático tem como objetivo o desenvolvimento da plataforma \textbf{MyHotels}, uma prova de conceito para a gestão e reserva de alojamentos (quartos e apartamentos) de uma cadeia de hotéis e aparthoteis. A solução foi implementada sobre o ecossistema \textbf{.NET 8}, integrando ASP.NET Core Blazor Web, Blazor Hybrid (.NET MAUI), Razor Class Library (RCL), Web API RESTful, Entity Framework Core, LINQ, ASP.NET Core Identity e autenticação baseada em JWT (\textit{JSON Web Tokens}).
+
+\section{Avaliação do alcance dos objetivos}
+
+Os objetivos estabelecidos no enunciado foram plenamente alcançados na sua vertente funcional, arquitetural e gráfica:
+
+\begin{itemize}
+    \item \textbf{Arquitetura obrigatória cumprida:} a solução organiza-se em cinco projetos em \texttt{MyHotels.sln} sobre uma única base de dados SQL Server LocalDB (\texttt{MyHotelsBD}). O Backoffice (\texttt{MyHotels}) comunica diretamente com a base de dados via EF Core e LINQ; a \texttt{RESTfulAPI} expõe os dados de forma controlada com Swagger, Dev Tunnel, Identity Core e JWT; e a biblioteca \texttt{RCLMyHotels} fornece uma interface única para \texttt{MyHotelsWeb} e \texttt{MyHotelsMAUI}.
+    \item \textbf{Interface gráfica conforme o template obrigatório:} os frontends públicos partilham uma única folha de estilos (\texttt{RCLMyHotels/wwwroot/app.css}), reproduzindo a barra de navegação superior horizontal, o friso deslizante de hotéis e aparthoteis, o friso de categorias e subcategorias, o palco central de alojamentos com indicadores de posição e o rodapé \textit{``A nossa sugestão''} com destaque aleatório.
+    \item \textbf{Validação ponta-a-ponta do ciclo de negócio:} foram testados o registo público de clientes em estado \texttt{Pendente}, o bloqueio de autenticação antes de aprovação (\texttt{HTTP 403}), a aprovação no Backoffice, a pesquisa hierárquica no catálogo, o carrinho com unicidade de hotel, o checkout com pagamento simulado (\texttt{HTTP 201} e \texttt{HTTP 402}), o histórico de reservas em Web e MAUI, e a confirmação, rejeição e expedição no Backoffice com atualização de stocks.
+\end{itemize}
+
+\section{Organização do documento}
+
+O documento está organizado da seguinte forma. O Capítulo 2 descreve a arquitetura da solução e a comunicação via Dev Tunnel. O Capítulo 3 apresenta o modelo entidade-relacionamento (MER) e a estrutura das entidades. O Capítulo 4 especifica as regras de negócio consideradas. O Capítulo 5 detalha a completude das funcionalidades implementadas em cada projeto. O Capítulo 6 reúne as credenciais dos utilizadores de teste e as notas de execução. O Capítulo 7 documenta o plano de testes e as respetivas evidências visuais. Por fim, o Capítulo 8 analisa as principais dificuldades superadas e o Capítulo 9 apresenta a análise autocrítica e a conclusão.
+
+% =========================================================================
+% CAPÍTULO 2 — ARQUITETURA DA SOLUÇÃO
+% =========================================================================
+\chapter{Arquitetura da solução}
+
+A solução \texttt{MyHotels.sln} é composta por cinco projetos que partilham uma única base de dados SQL Server LocalDB (\texttt{MyHotelsBD}), seguindo estritamente a separação entre backoffice, API RESTful e frontends públicos com código único (Figura~\ref{fig:arquitetura}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    scale=0.88, transform shape,
+    box/.style={
+        rectangle, draw=black!75, fill=black!3, thick,
+        rounded corners=2pt, minimum width=2.9cm, minimum height=1.0cm,
+        align=center, font=\small
+    },
+    db/.style={
+        rectangle, draw=black!85, fill=black!7, thick,
+        rounded corners=4pt, minimum width=2.8cm, minimum height=1.15cm,
+        align=center, font=\small\bfseries
+    },
+    arr/.style={-{Latex[length=2.2mm]}, thick, color=black!75},
+    arrboth/.style={{Latex[length=2.1mm]}-{Latex[length=2.1mm]}, thick, color=black!75},
+    lbl/.style={font=\scriptsize\color{grayText}, fill=white, inner sep=1.5pt}
+]
+    \node[box] (web)  at (0, 2.2) {\textbf{MyHotelsWeb}\\Blazor Web};
+    \node[box] (rcl)  at (0, 0.4) {\textbf{RCLMyHotels}\\UI única + Serviços};
+    \node[box] (maui) at (0, -1.4) {\textbf{MyHotelsMAUI}\\Blazor Hybrid};
+
+    \node[box] (api)  at (5.8, 0.4) {\textbf{RESTfulAPI}\\Web API + JWT\\Swagger};
+    \node[box] (bo)   at (10.6, 2.2) {\textbf{MyHotels}\\Backoffice};
+    \node[db]  (bd)   at (10.6, 0.4) {SQL Server\\LocalDB\\(\texttt{MyHotelsBD})};
+
+    \draw[arrboth] (web.south) -- (rcl.north);
+    \draw[arrboth] (maui.north) -- (rcl.south);
+    \draw[arrboth] (rcl.east) -- node[lbl, above]{HTTP / JSON} node[lbl, below]{Dev Tunnel} (api.west);
+    \draw[arrboth] (api.east) -- node[lbl, above]{EF Core} (bd.west);
+    \draw[arrboth] (bo.south) -- node[lbl, right]{EF Core + LINQ} (bd.north);
+\end{tikzpicture}
+\caption{Arquitetura geral da solução MyHotels e interação entre os cinco projetos.}
+\label{fig:arquitetura}
+\end{figure}
+
+\paragraph{\texttt{MyHotels} (Backoffice --- Blazor Web App / Interactive Server)}
+Aplicação de uso exclusivo de utilizadores com perfil \texttt{Administrador} ou \texttt{Funcionário}, ligada diretamente à base de dados \texttt{MyHotelsBD} através de \texttt{ApplicationDbContext} (Entity Framework Core) e LINQ, sem recorrer à API.
+
+\paragraph{\texttt{RESTfulAPI} (Backend --- ASP.NET Core Web API)}
+Serviço RESTful documentado e testável com \textbf{Swagger} e exposto na fase de desenvolvimento através de um \textbf{Dev Tunnel}. Controla todo o acesso dos frontends públicos aos dados utilizando \textbf{ASP.NET Core Identity Core} em complemento com \textbf{JWT}, servindo também em \texttt{/img} as imagens carregadas no Backoffice.
+
+\paragraph{\texttt{RCLMyHotels} (Razor Class Library)}
+Biblioteca partilhada que concentra o código único da interface gráfica pública (páginas, sliders e menu), a folha de estilos única (\texttt{wwwroot/app.css}), os serviços de comunicação com a API (\texttt{CatalogoService}, \texttt{AuthService}, \texttt{CarrinhoService}, \texttt{ReservaService}, \texttt{JwtAuthStateProvider}) e a configuração centralizada da API (\texttt{ApiConfig.cs}).
+
+\paragraph{\texttt{MyHotelsWeb} (Frontend Web --- Blazor Interactive Server)}
+Aplicação hospedeira Web que consome a \texttt{RCLMyHotels}, implementa o contrato \texttt{IArmazenamentoLocal} com \texttt{ProtectedLocalStorage} (\texttt{ArmazenamentoNavegador}) e regista os serviços com ciclo de vida \texttt{AddScoped}.
+
+\paragraph{\texttt{MyHotelsMAUI} (Frontend Nativo --- .NET MAUI Blazor Hybrid)}
+Aplicação hospedeira multiplataforma (Windows e Android) que reutiliza a mesma \texttt{RCLMyHotels}, implementa \texttt{IArmazenamentoLocal} com \texttt{SecureStorage.Default} (\texttt{ArmazenamentoMaui}) e regista os serviços com ciclo de vida \texttt{AddSingleton}.
+
+% =========================================================================
+% CAPÍTULO 3 — MODELO DE DADOS (MER)
+% =========================================================================
+\chapter{Modelo de dados (MER)}
+
+O modelo de dados da plataforma foi concebido para suportar múltiplos hotéis e aparthoteis, classificação flexível por categorias e subcategorias (\texttt{N:M}), diferentes modos de disponibilização e histórico completo de reservas com preservação de preços. As entidades foram codificadas em C\# e criadas na base de dados através de \textit{migrations} do Entity Framework Core (Figura~\ref{fig:mer}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    scale=0.84, transform shape,
+    entity/.style={
+        rectangle, draw=black!80, fill=black!3, thick,
+        rounded corners=2pt, minimum width=3.2cm, minimum height=0.95cm,
+        align=center, font=\bfseries\small
+    },
+    rel/.style={-{Latex[length=2.2mm]}, thick, color=black!75},
+    relboth/.style={{Latex[length=2.1mm]}-{Latex[length=2.1mm]}, thick, color=black!75},
+    lbl/.style={font=\scriptsize\color{grayText}, fill=white, inner sep=1.5pt}
+]
+    \node[entity] (modo)  at (0, 4.4)   {ModoDisponibilizacao};
+    \node[entity] (aloj)  at (6.0, 4.4) {Alojamento};
+    \node[entity] (cat)   at (12.2, 4.4){Categoria};
+
+    \node[entity] (hotel) at (0, 1.5)   {Hotel};
+    \node[entity] (item)  at (6.0, 1.5) {ItemReserva};
+    \node[entity] (user)  at (12.2, 1.5){ApplicationUser};
+
+    \node[entity] (res)   at (6.0, -1.3){Reserva};
+
+    \draw[rel]     (modo.east) -- node[lbl, above]{define (1:N)} (aloj.west);
+    \draw[relboth] (aloj.east) -- node[lbl, above]{classifica (N:M)} (cat.west);
+    \draw[rel]     (cat.north east) .. controls +(0.9,1.1) and +(-0.9,1.1) .. node[lbl, above]{subcategoria (0..1:N)} (cat.north west);
+
+    \draw[rel] (hotel.north) |- node[lbl, pos=0.25, left]{tem (1:N)} ([yshift=-0.22cm]aloj.west);
+    \draw[rel] (aloj.south)  -- node[lbl, right]{incluído em (1:N)} (item.north);
+    \draw[rel] (user.north)  |- node[lbl, pos=0.25, right]{fornece (0..1:N)} ([yshift=-0.22cm]aloj.east);
+
+    \draw[rel] (hotel.south) |- node[lbl, pos=0.25, left]{recebe (1:N)} (res.west);
+    \draw[rel] (res.north)   -- node[lbl, right]{contém (1:1..N)} (item.south);
+    \draw[rel] (user.south)  |- node[lbl, pos=0.25, right]{efetua (1:N)} (res.east);
+\end{tikzpicture}
+\caption{Modelo Entidade-Relacionamento (MER) da base de dados \texttt{MyHotelsBD}.}
+\label{fig:mer}
+\end{figure}
+
+\section{Descrição das entidades}
+
+A Tabela~\ref{tab:entidades} resume as entidades principais da base de dados e os respetivos atributos mais relevantes.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{l X}
+    \toprule
+    \textbf{Entidade} & \textbf{Finalidade e atributos principais} \\
+    \midrule
+    \texttt{Hotel} & Representa hotéis e aparthoteis da cadeia (\texttt{Id}, \texttt{Nome}, \texttt{Tipo}, \texttt{Estrelas}, \texttt{Localizacao}, \texttt{Descricao}, \texttt{Imagem}, \texttt{Ativo}). \\
+    \texttt{Categoria} & Classificação hierárquica dos alojamentos com auto-referência opcional (\texttt{CategoriaPaiId}), ordem (\texttt{Ordem >= 1}) e relação \texttt{N:M} com \texttt{Alojamento}. \\
+    \texttt{ModoDisponibilizacao} & Define a modalidade do alojamento e indica se aceita reservas (\texttt{ParaReserva = true}) ou se destina apenas a listagem. \\
+    \texttt{Alojamento} & Quartos e apartamentos (\texttt{PrecoBase}, \texttt{PercentagemLucro}, \texttt{PrecoFinal}, \texttt{Stock}, \texttt{Disponivel}, \texttt{Ativo}, \texttt{CapacidadePessoas}, \texttt{Imagem}). \\
+    \texttt{Reserva} & Cabeçalho da reserva associado a um único \texttt{Hotel} e a um \texttt{Cliente} (\texttt{DataCheckIn}, \texttt{DataCheckOut}, \texttt{ValorTotal}, \texttt{Estado}, \texttt{Pago}, \texttt{ReferenciaPagamento}). \\
+    \texttt{ItemReserva} & Linhas da reserva contendo o \texttt{AlojamentoId}, a \texttt{Quantidade} e o \texttt{PrecoUnitario} histórico no momento da compra. \\
+    \texttt{ApplicationUser} & Extensão de \texttt{IdentityUser} com \texttt{Nome}, \texttt{Apelido}, \texttt{NIF}, \texttt{Morada}, \texttt{Localidade}, \texttt{Estado} (\texttt{Pendente}/\texttt{Ativo}/\texttt{Inativo}) e \texttt{DataRegisto}. \\
+    \bottomrule
+\end{tabularx}
+\caption{Resumo das entidades de domínio da plataforma MyHotels.}
+\label{tab:entidades}
+\end{table}
+
+% =========================================================================
+% CAPÍTULO 4 — REGRAS DE NEGÓCIO
+% =========================================================================
+\chapter{Regras de negócio}
+
+Para assegurar consistência funcional e integridade dos dados em todas as camadas da solução, foram definidas e implementadas dez regras de negócio, validadas tanto na interface como no servidor:
+
+\begin{enumerate}
+    \item \textbf{Unicidade de hotel por reserva:} uma reserva pode incluir um ou mais alojamentos (e múltiplas unidades de cada), mas todos têm de pertencer ao mesmo hotel ou aparthotel.
+    \item \textbf{Cálculo do preço final:} o preço de venda ao cliente resulta da aplicação da margem definida no Backoffice sobre o preço base:
+    \[
+        \text{PrecoFinal} = \text{PrecoBase} \times \left(1 + \frac{\text{PercentagemLucro}}{100}\right)
+    \]
+    sendo apresentado em tempo real no formulário e recalculado definitivamente no servidor antes de persistir.
+    \item \textbf{Alojamentos para reserva vs. apenas listagem:} só podem ser reservados alojamentos cujo modo de disponibilização tenha \texttt{ParaReserva = true}, com \texttt{Ativo = true}, \texttt{Disponivel = true} e \texttt{Stock > 0}; os restantes permanecem visíveis apenas para consulta.
+    \item \textbf{Registo e aprovação de clientes:} o registo público cria o utilizador com o perfil \texttt{Cliente} no estado \texttt{Pendente}, ficando impedido de iniciar sessão até aprovação por um \texttt{Funcionário} ou \texttt{Administrador} no Backoffice.
+    \item \textbf{Preservação do histórico de preços:} cada \texttt{ItemReserva} guarda o \texttt{PrecoUnitario} em vigor na data da reserva, evitando que alterações posteriores de preço modifiquem registos históricos.
+    \item \textbf{Integridade referencial e eliminação segura:} hotéis com alojamentos ou reservas, categorias com subcategorias ou alojamentos, modos em uso, e alojamentos ou clientes com reservas associadas não podem ser eliminados fisicamente, recorrendo-se à inativação lógica (\texttt{Ativo = false} ou \texttt{Estado = "Inativo"}).
+    \item \textbf{Hierarquia, ordem e exclusividade de categorias:} o campo \texttt{Ordem} é sempre $\ge 1$; impede-se a criação de ciclos na associação de categorias pai; um alojamento não pode combinar simultaneamente categorias da árvore \textit{Quartos} e da árvore \textit{Apartamentos}; e a filtragem por categoria pai inclui automaticamente todas as suas subcategorias descendentes.
+    \item \textbf{Gestão segura de imagens:} o carregamento valida a extensão (\texttt{.jpg}, \texttt{.jpeg}, \texttt{.png}, \texttt{.gif}, \texttt{.webp}), o tipo MIME (\texttt{image/*}) e o limite máximo de 2~MB, atribuindo nomes únicos (\texttt{GUID}) em \texttt{wwwroot/img/} e removendo ficheiros substituídos apenas após confirmação na base de dados.
+    \item \textbf{Hierarquia de gestão de utilizadores e proteção da própria conta:} apenas um \texttt{Administrador} pode gerir contas ou perfis de \texttt{Administrador} e \texttt{Funcionário}; um \texttt{Funcionário} apenas gere contas de \texttt{Cliente} e \texttt{Fornecedor}. Nenhum utilizador pode desativar ou eliminar a própria conta nem retirar de si próprio o perfil \texttt{Administrador}.
+    \item \textbf{Workflow de reservas, pagamento simulado e segurança na API:} a reserva é criada em \texttt{Pendente} com desconto imediato de stock e cálculo de $\text{ValorTotal} = \sum(\text{PrecoFinal} \times \text{Quantidade} \times \text{Noites})$ no servidor. Na API, o \texttt{ClienteId} é sempre obtido do Token JWT (\texttt{ClaimTypes.NameIdentifier}) e o pagamento simulado (\texttt{4242...} aprova com referência \texttt{SIM-...}; \texttt{4000...} recusa com \texttt{HTTP 402}) ocorre antes de alterar stocks, sem nunca persistir dados de cartão. No Backoffice, a rejeição repõe stock e a expedição (\texttt{Expedida}, voucher \texttt{MYH-XXXXXX}) exige estado \texttt{Confirmada} e \texttt{Pago = true}.
+\end{enumerate}
+
+% =========================================================================
+% CAPÍTULO 5 — FUNCIONALIDADES IMPLEMENTADAS
+% =========================================================================
+\chapter{Funcionalidades implementadas}
+
+\section{Backoffice (\texttt{MyHotels})}
+
+\paragraph{Layout, navegação e serviço de imagens}
+Adaptação do \texttt{MainLayout} e \texttt{NavMenu} com as secções \textit{Catálogo} e \textit{Operações} protegidas com \texttt{<AuthorizeView Roles="Administrador,Funcionario">}, página inicial com indicadores em tempo real, página \textit{Sobre}, serviço \texttt{ImagemService} com fallback \texttt{placeholder.svg} e cultura \texttt{pt-PT}.
+
+\paragraph{Gestão do catálogo}
+Implementação dos módulos CRUD completos para \textbf{Hotéis e Aparthoteis} (\texttt{/hoteis}), \textbf{Categorias e Subcategorias} (\texttt{/categorias}), \textbf{Modos de Disponibilização} (\texttt{/modos-disponibilizacao}) e \textbf{Alojamentos} (\texttt{/alojamentos}), incluindo listagens em \texttt{QuickGrid} com ordenação, paginação e filtros combináveis, gestão rápida de stock, classificação múltipla \texttt{N:M} e upload validado de imagens.
+
+\paragraph{Gestão de utilizadores e reservas}
+Módulo \texttt{/utilizadores} em \texttt{QuickGrid} com filtros por texto, perfil e estado, aprovação rápida (\texttt{Pendente} $\leftrightarrow$ \texttt{Ativo}), DTOs contra \textit{over-posting} e proteção de permissões; módulo \texttt{/reservas} com filtros por estado, hotel, cliente e datas, criação interna de reservas e ciclo de vida completo (\texttt{Confirmar}, \texttt{Rejeitar} com reposição de stock, \texttt{Simular Pagamento} e \texttt{Expedir Documentos} com voucher \texttt{MYH-XXXXXX}).
+
+\section{API RESTful (\texttt{RESTfulAPI})}
+
+\begin{itemize}
+    \item \textbf{Catálogo público:} \texttt{HotelsController} (\texttt{GET /api/hotels}, \texttt{/api/hotels/\{id\}}), \texttt{CategoriasController} (\texttt{GET /api/categorias}, \texttt{/api/categorias/\{id\}}) e \texttt{AlojamentosController} (\texttt{GET /api/alojamentos} com filtro hierárquico por categoria, \texttt{/api/alojamentos/\{id\}} e \texttt{/api/alojamentos/destaque} aleatório), apoiados em repositórios EF Core. A pasta \texttt{MyHotels/wwwroot/img/} é exposta em \texttt{/img} via \texttt{PhysicalFileProvider}.
+    \item \textbf{Autenticação JWT (\texttt{AuthController}):} \texttt{POST /api/auth/register} (\texttt{201 Created}, estado \texttt{Pendente}), \texttt{POST /api/auth/login} (\texttt{401} credenciais inválidas, \texttt{403} conta pendente ou inativa, \texttt{200 OK} com Token JWT \texttt{HS256} válido por 8 horas) e \texttt{GET /api/auth/me} (\texttt{[Authorize]}).
+    \item \textbf{Reservas (\texttt{ReservasController}):} \texttt{POST /api/reservas}, \texttt{GET /api/reservas/minhas} e \texttt{GET /api/reservas/\{id\}}, protegidos por \texttt{[Authorize]} e suportados por \texttt{ReservaRepository} e \texttt{PagamentoSimulado}.
+\end{itemize}
+
+\section{Biblioteca partilhada (\texttt{RCLMyHotels})}
+
+\begin{itemize}
+    \item \textbf{Folha de estilos única (\texttt{wwwroot/app.css}):} CSS partilhado entre Web e MAUI respeitando o template gráfico obrigatório da Secção 6 do enunciado (barra superior horizontal, friso azul de hotéis, friso de categorias/subcategorias, palco creme central com friso de alojamentos e bolinhas indicadoras, e rodapé \textit{``A nossa sugestão''}).
+    \item \textbf{Serviços de cliente:} \texttt{CatalogoService}, \texttt{IArmazenamentoLocal}, \texttt{JwtAuthStateProvider}, \texttt{AuthService}, \texttt{CarrinhoService} (reativo via \texttt{OnChange}, regra de unicidade de hotel e persistência local) e \texttt{ReservaService}.
+    \item \textbf{Páginas e navegação:} \texttt{Home.razor} (\texttt{/}, \texttt{/catalogo}), \texttt{AlojamentoDetalhes.razor} (\texttt{/alojamento/\{id\}}), \texttt{Login.razor}, \texttt{Registo.razor}, \texttt{Carrinho.razor}, \texttt{Checkout.razor}, \texttt{MinhasReservas.razor} e \texttt{Shared/NavMenu.razor}.
+\end{itemize}
+
+\section{Aplicações hospedeiras e Dev Tunnel}
+
+A configuração de ligação à API foi centralizada em \texttt{RCLMyHotels/ApiConfig.cs}, que reúne o endereço público do \textbf{Dev Tunnel} persistente (\texttt{DevTunnelUrl}), a alternativa local (\texttt{LocalUrl}) e o método \texttt{CriarHttpClient()}, responsável por incluir o cabeçalho \texttt{X-Tunnel-Skip-AntiPhishing-Page: true}.
+
+\begin{itemize}
+    \item \textbf{\texttt{MyHotelsWeb}:} usa \texttt{ArmazenamentoNavegador} (\texttt{ProtectedLocalStorage}), \texttt{prerender: false} em \texttt{App.razor}, serviços registados como \texttt{AddScoped}, \texttt{ApiConfig.CriarHttpClient(...)} com suporte opcional a substituição em \texttt{appsettings.json}, \texttt{<CascadingAuthenticationState>} e \texttt{AdditionalAssemblies}.
+    \item \textbf{\texttt{MyHotelsMAUI}:} usa \texttt{ArmazenamentoMaui} (\texttt{SecureStorage.Default} com fallback para \texttt{Preferences.Default}), serviços registados como \texttt{AddSingleton}, \texttt{ApiConfig.CriarHttpClient()}, \texttt{AdditionalAssemblies} e configuração Windows \textit{unpackaged} (\texttt{<WindowsPackageType>None</WindowsPackageType>}).
+\end{itemize}
+
+% =========================================================================
+% CAPÍTULO 6 — CREDENCIAIS DE ACESSO E EXECUÇÃO
+% =========================================================================
+\chapter{Credenciais de acesso e execução}
+
+A Tabela~\ref{tab:credenciais} apresenta as credenciais dos utilizadores de teste pré-carregados na base de dados para avaliação de cada perfil.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{l l l c X}
+    \toprule
+    \textbf{Perfil / Role} & \textbf{Username / Email} & \textbf{Password} & \textbf{Estado} & \textbf{Aplicação} \\
+    \midrule
+    Administrador & \texttt{admin@myhotels.pt} & \texttt{Admin\#123} & Ativo & Backoffice (\texttt{MyHotels}) \\
+    Funcionário & \texttt{func@myhotels.pt} & \texttt{Func\#123} & Ativo & Backoffice (\texttt{MyHotels}) \\
+    Cliente & \texttt{cliente@myhotels.pt} & \texttt{Cliente\#123} & Ativo & Frontends (\texttt{MyHotelsWeb} e \texttt{MyHotelsMAUI}) \\
+    \bottomrule
+\end{tabularx}
+\caption{Credenciais de acesso dos utilizadores de demonstração.}
+\label{tab:credenciais}
+\end{table}
+
+\paragraph{Configuração do Dev Tunnel}
+Durante a fase de desenvolvimento, a comunicação entre os frontends (\texttt{MyHotelsWeb} e \texttt{MyHotelsMAUI}) e a \texttt{RESTfulAPI} é efetuada através de um Dev Tunnel persistente e público configurado em \texttt{RCLMyHotels/ApiConfig.cs}. Caso a solução seja executada noutro computador com um novo Dev Tunnel no Visual Studio, basta atualizar a constante \texttt{DevTunnelUrl} nesse ficheiro (ou definir \texttt{BaseUrl = LocalUrl} para testes estritamente locais em \texttt{https://localhost:7146/}).
+
+\paragraph{Cartões de teste no checkout}
+O simulador de pagamento aceita o cartão \texttt{4242 4242 4242 4242} como pagamento aprovado (\texttt{HTTP 201 Created}) e o cartão \texttt{4000 0000 0000 0002} como pagamento recusado (\texttt{HTTP 402 Payment Required}).
+
+% =========================================================================
+% CAPÍTULO 7 — TESTES E VALIDAÇÃO
+% =========================================================================
+\chapter{Testes e validação}
+
+Para verificar o correto funcionamento de todas as funcionalidades e regras de negócio, realizou-se um plano de testes integrado envolvendo a \texttt{RESTfulAPI} (via Swagger e Dev Tunnel), o Backoffice (\texttt{MyHotels}), o Frontend Web (\texttt{MyHotelsWeb}) e o Frontend Nativo (\texttt{MyHotelsMAUI}).
+
+\section{Plano e matriz de testes}
+
+A Tabela~\ref{tab:testes} sintetiza os dez casos de teste principais executados e validados.
+
+\begin{longtable}{c l p{4.6cm} p{5.2cm} c}
+    \toprule
+    \textbf{ID} & \textbf{Plataforma} & \textbf{Cenário testado} & \textbf{Resultado observado} & \textbf{OK} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \caption{Matriz de testes funcionais e de segurança executados na plataforma MyHotels.}
+    \label{tab:testes}
+    \endlastfoot
+    T01 & \texttt{RESTfulAPI} & Registo público (\texttt{POST /api/auth/register}) & Devolve \texttt{201 Created}, cria role \texttt{Cliente} em \texttt{Pendente}, sem JWT. & \checkmark \\
+    T02 & \texttt{API} / \texttt{Web} & Login de cliente \texttt{Pendente} (\texttt{POST /api/auth/login}) & Devolve \texttt{403 Forbidden} até aprovação no Backoffice. & \checkmark \\
+    T03 & \texttt{MyHotels} & Aprovação de cliente (\texttt{Pendente} $\rightarrow$ \texttt{Ativo}) & Atualiza \texttt{Estado = "Ativo"} e \texttt{EmailConfirmed = true}. & \checkmark \\
+    T04 & \texttt{MyHotels} & CRUD do catálogo e upload de imagens & Calcula \texttt{PrecoFinal}, impede mistura \textit{Quartos}/\textit{Apartamentos} e protege dependências. & \checkmark \\
+    T05 & \texttt{RESTfulAPI} & Reserva com cartão \texttt{4242...} (\texttt{POST /api/reservas}) & \texttt{201 Created}, \texttt{ValorTotal} no servidor, referência \texttt{SIM-...} e desconto de stock. & \checkmark \\
+    T06 & \texttt{RESTfulAPI} & Pagamento recusado com cartão \texttt{4000...} & \texttt{402 Payment Required} sem criar reserva nem alterar stock. & \checkmark \\
+    T07 & \texttt{API} / \texttt{RCL} & Mistura de alojamentos de hotéis distintos & Bloqueado no \texttt{CarrinhoService} e na API (\texttt{400 Bad Request}). & \checkmark \\
+    T08 & \texttt{MyHotels} & Ciclo de vida da reserva (confirmar, expedir, rejeitar) & Rejeição repõe stock; expedição exige \texttt{Confirmada} + \texttt{Pago} e gera voucher \texttt{MYH-XXXXXX}. & \checkmark \\
+    T09 & \texttt{MyHotelsWeb} & Montra pública via Dev Tunnel (3 frisos e destaque) & Comunicação via \texttt{ApiConfig.cs}, imagens \texttt{/img} e fidelidade ao template obrigatório. & \checkmark \\
+    T10 & \texttt{MyHotelsMAUI} & Login, \textit{Minhas Reservas} e isolamento de contas & Mesma UI/CSS da RCL, persistência local e histórico filtrado pelo JWT. & \checkmark \\
+\end{longtable}
+
+\section{Evidências visuais}
+
+As Figuras~\ref{fig:swagger} a~\ref{fig:maui} reúnem as evidências de execução dos testes descritos na secção anterior, acompanhadas da explicação técnica e funcional de cada cenário validado.
+
+\paragraph{Teste da API via Swagger e Dev Tunnel}
+Comprova a exposição controlada dos endpoints RESTful através do Dev Tunnel com autenticação Bearer JWT no botão \textit{Authorize}. Ao submeter \texttt{POST /api/reservas}, a API obtém o identificador do cliente exclusivamente das \textit{claims} do token, valida a regra de unicidade de hotel e o stock disponível, calcula o \texttt{ValorTotal} no servidor a partir do \texttt{PrecoFinal} da base de dados e processa o pagamento simulado (Figura~\ref{fig:swagger}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{prints/fig1_swagger_devtunnel.png}
+    \caption{\texttt{RESTfulAPI}: teste de criação de reserva via Swagger e Dev Tunnel com resposta \texttt{201 Created}.}
+    \label{fig:swagger}
+\end{figure}
+
+\paragraph{Gestão do catálogo no Backoffice}
+Demonstra o acesso exclusivo de \texttt{Administrador}/\texttt{Funcionário} ao Backoffice ligado diretamente ao SQL Server LocalDB via EF Core e LINQ. A listagem em \texttt{QuickGrid} evidencia a ordenação, paginação, filtros combináveis (hotel, categoria hierárquica, modo de disponibilização e estado/stock), exibição das imagens carregadas em \texttt{wwwroot/img/} e cálculo automático do \texttt{PrecoFinal} (Figura~\ref{fig:bo_catalogo}).
+
+\begin{figure}[H]
+    \centering
+    % \includegraphics[width=0.92\textwidth]{prints/fig2_backoffice_catalogo.png}
+    \figplaceholder{prints/fig2\_backoffice\_catalogo.png}{Backoffice MyHotels --- Gestão de Catálogo (Hotéis e Alojamentos com fotos reais)}
+    \caption{Backoffice (\texttt{MyHotels}): gestão de alojamentos em \texttt{QuickGrid} com filtros, stock e imagens.}
+    \label{fig:bo_catalogo}
+\end{figure}
+
+\paragraph{Gestão de utilizadores e ciclo de vida de reservas no Backoffice}
+Valida o fluxo operacional interno: aprovação de clientes registados no frontend (\texttt{Pendente} $\rightarrow$ \texttt{Ativo}), aplicação das restrições de perfil entre \texttt{Administrador} e \texttt{Funcionário}, e controlo completo do ciclo de vida das reservas, incluindo confirmação, rejeição com reposição automática de stock, simulação de pagamento e expedição de documentos com voucher \texttt{MYH-XXXXXX} (Figura~\ref{fig:bo_operacoes}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{prints/fig3_backoffice_operacoes.jpg}
+    \caption{Backoffice (\texttt{MyHotels}): aprovação de utilizadores e gestão de estados de reservas.}
+    \label{fig:bo_operacoes}
+\end{figure}
+
+\paragraph{Frontend Web conforme o template obrigatório}
+Evidencia a página inicial do \texttt{MyHotelsWeb} a consumir a \texttt{RESTfulAPI} através do Dev Tunnel, cumprindo o esquema gráfico obrigatório da Secção 6 do enunciado: barra superior horizontal, friso deslizante de hotéis e aparthoteis, friso de categorias e subcategorias com filtros rápidos, palco central com cartões de alojamentos e indicadores de posição, e rodapé \textit{``A nossa sugestão''} alimentado por \texttt{GET /api/alojamentos/destaque} (Figura~\ref{fig:web_catalogo}).
+
+\begin{figure}[H]
+    \centering
+    % \includegraphics[width=0.92\textwidth]{prints/fig4_web_catalogo_template.png}
+    \figplaceholder{prints/fig4\_web\_catalogo\_template.png}{Frontend Web (MyHotelsWeb) --- Montra pública segundo o template obrigatório}
+    \caption{Frontend Web (\texttt{MyHotelsWeb}): catálogo público via Dev Tunnel seguindo o template obrigatório.}
+    \label{fig:web_catalogo}
+\end{figure}
+
+\paragraph{Detalhes do alojamento, carrinho e checkout}
+Comprova o percurso completo de seleção e reserva: consulta das características do alojamento (\texttt{/alojamento/\{id\}}), adição ao carrinho com validação da regra de unicidade de hotel, exigência de autenticação apenas no momento da finalização da reserva (Secção 1 do enunciado) e submissão do checkout com datas e pagamento simulado (Figura~\ref{fig:web_checkout}).
+
+\begin{figure}[H]
+    \centering
+    % \includegraphics[width=0.92\textwidth]{prints/fig5_web_carrinho_checkout.png}
+    \figplaceholder{prints/fig5\_web\_carrinho\_checkout.png}{Frontend Web (MyHotelsWeb) --- Detalhes do Alojamento, Carrinho e Checkout}
+    \caption{Frontend Web (\texttt{MyHotelsWeb}): seleção de alojamento, carrinho e finalização de reserva.}
+    \label{fig:web_checkout}
+\end{figure}
+
+\paragraph{Aplicação nativa \texttt{MyHotelsMAUI} e reutilização da interface única}
+Demonstra a execução da aplicação nativa .NET MAUI Blazor Hybrid (\texttt{MyHotelsMAUI}), comprovando a reutilização integral da interface gráfica e da folha de estilos única (\texttt{RCLMyHotels/wwwroot/app.css}) da versão Web, bem como a consulta autenticada do histórico de reservas (\textit{Minhas Reservas}) filtrado pelo utilizador autenticado (Figura~\ref{fig:maui}).
+
+\begin{figure}[H]
+    \centering
+    % \includegraphics[width=0.92\textwidth]{prints/fig6_maui_ui_reservas.png}
+    \figplaceholder{prints/fig6\_maui\_ui\_reservas.png}{Frontend Nativo (MyHotelsMAUI) --- Mesma UI/CSS da RCL e Minhas Reservas}
+    \caption{Frontend Nativo (\texttt{MyHotelsMAUI}): interface única partilhada e histórico \textit{Minhas Reservas}.}
+    \label{fig:maui}
+\end{figure}
+
+% =========================================================================
+% CAPÍTULO 8 — DIFICULDADES ENCONTRADAS E SOLUÇÕES ADOTADAS
+% =========================================================================
+\chapter{Dificuldades encontradas e soluções adotadas}
+
+Ao longo do desenvolvimento surgiram vários desafios técnicos relevantes, superados da seguinte forma:
+
+\begin{itemize}
+    \item \textbf{Múltiplas categorias e subcategorias:} adotou-se uma relação \texttt{N:M} nativa em EF Core 8 entre \texttt{Alojamento} e \texttt{Categoria}, combinada com uma auto-referência opcional (\texttt{CategoriaPaiId}) e recolha iterativa dos descendentes nos filtros de catálogo.
+    \item \textbf{Múltiplos caminhos de eliminação em cascata no SQL Server:} como \texttt{ItemReserva} é alcançável a partir de \texttt{Hotel} tanto via \texttt{Alojamento} como via \texttt{Reserva}, configurou-se \texttt{DeleteBehavior.Restrict} em \texttt{OnModelCreating}, evitando erros de \textit{migration} e reforçando a integridade referencial.
+    \item \textbf{Compatibilidade multiplataforma da \texttt{RCLMyHotels}:} substituiu-se o \texttt{FrameworkReference} incompatível com MAUI pelos pacotes \texttt{Microsoft.AspNetCore.Components.Web} e \texttt{Microsoft.AspNetCore.Components.Authorization}, eliminando também ficheiros \texttt{NavMenu.razor} duplicados.
+    \item \textbf{Ciclos na serialização JSON da API:} configurou-se \texttt{ReferenceHandler.IgnoreCycles} nas opções JSON da \texttt{RESTfulAPI} para serializar entidades relacionadas sem loops infinitos.
+    \item \textbf{Exclusão acidental da pasta \texttt{Services/} no Backoffice:} removeu-se a diretiva \texttt{<Compile Remove="Services\textbackslash**" />} em \texttt{MyHotels.csproj}, permitindo a compilação e registo do \texttt{ImagemService}.
+    \item \textbf{Compatibilidade com Bootstrap 5.1.0 e \texttt{QuickGrid}:} substituíram-se classes introduzidas apenas no Bootstrap 5.3 (como \texttt{bg-*-subtle}) por classes nativas de Bootstrap 5.1 e otimizaram-se as colunas das tabelas \texttt{QuickGrid} para eliminar o scroll horizontal.
+    \item \textbf{Partilha de imagens do Backoffice para Web e MAUI:} configurou-se a \texttt{RESTfulAPI} para servir \texttt{MyHotels/wwwroot/img/} na rota \texttt{/img} via \texttt{PhysicalFileProvider}, com normalização automática de URLs no \texttt{CatalogoService}.
+    \item \textbf{Eliminação do problema N+1 e gestão de \texttt{DbContext} em Blazor Server:} carregaram-se utilizadores e perfis em apenas duas consultas fixas e recorreu-se a \texttt{IDbContextFactory} e \texttt{IServiceScopeFactory} para escopos curtos por operação.
+    \item \textbf{Persistência de JWT e carrinho entre Web e MAUI:} criou-se o contrato \texttt{IArmazenamentoLocal} na RCL, permitindo reutilizar integralmente os serviços de autenticação, carrinho e reservas nos dois hospedeiros.
+    \item \textbf{Dev Tunnel público, MAUI Windows e layout horizontal da barra de navegação:} centralizou-se o Dev Tunnel em \texttt{RCLMyHotels/ApiConfig.cs} enviando o cabeçalho \texttt{X-Tunnel-Skip-AntiPhishing-Page: true} para evitar o ecrã anti-phishing em pedidos \texttt{HttpClient}; configurou-se o \texttt{MyHotelsMAUI} em modo \textit{unpackaged} (\texttt{<WindowsPackageType>None</WindowsPackageType>}) para eliminar o erro \texttt{MsixPackage} em Windows; e aplicou-se \texttt{display: flex !important} na navegação da RCL para alinhamento horizontal fiel ao template.
+\end{itemize}
+
+% =========================================================================
+% CAPÍTULO 9 — ANÁLISE AUTOCRÍTICA E CONCLUSÃO
+% =========================================================================
+\chapter{Análise autocrítica e conclusão}
+
+\section{Análise autocrítica}
+
+\paragraph{Pontos fortes}
+A solução destaca-se pela coerência arquitetural entre os cinco projetos e pela reutilização efetiva da interface pública e da lógica de cliente na \texttt{RCLMyHotels}, garantindo paridade visual e funcional entre Web e MAUI com uma única folha de estilos. Do ponto de vista de segurança, todas as validações críticas --- extração de \texttt{ClienteId} a partir do Token JWT, recálculo de \texttt{PrecoFinal} e \texttt{ValorTotal} no servidor, controlo de permissões entre \texttt{Administrador} e \texttt{Funcionário}, proteção contra auto-eliminação, DTOs contra \textit{over-posting} e inativação lógica --- são aplicadas no servidor. A organização colaborativa em branches Git independentes (\texttt{feat/catalogo} e \texttt{feat/reservas-auth}) permitiu uma integração limpa e controlada na \texttt{main}.
+
+\paragraph{Aspetos a melhorar e trabalho futuro}
+Embora o modelo de dados e o Backoffice já suportem a associação opcional de fornecedores aos alojamentos e a gestão de contas com perfil \texttt{Fornecedor}, numa evolução futura seria vantajoso disponibilizar uma área dedicada a esse perfil para submissão autónoma de propostas de alojamentos. Seria também útil complementar o controlo atual de stock com verificação de disponibilidade por sobreposição de datas (\texttt{DataCheckIn} / \texttt{DataCheckOut}) por unidade, adicionar testes automatizados (unitários e de integração) e substituir a simulação de pagamento por um gateway externo real em ambiente de produção.
+
+\section{Conclusão}
+
+O desenvolvimento da plataforma \textbf{MyHotels} permitiu consolidar de forma prática as principais tecnologias do ecossistema \textbf{.NET 8} aplicadas a sistemas distribuídos: modelação relacional com Entity Framework Core e LINQ, autenticação e autorização com Identity Core e JWT, construção de APIs RESTful testáveis com Swagger e Dev Tunnel, e criação de interfaces multiplataforma com Blazor, .NET MAUI e Razor Class Libraries. O trabalho entregue constitui uma prova de conceito consistente, segura e alinhada com os requisitos funcionais e gráficos definidos no enunciado.
+
+\end{document}

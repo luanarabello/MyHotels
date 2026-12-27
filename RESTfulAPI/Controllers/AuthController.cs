@@ -30,9 +30,7 @@ public class AuthController : ControllerBase
         _configuration = configuration;
     }
 
-    /// <summary>
-    /// Regista um novo cliente no estado "Pendente" (aguarda aprovação no Backoffice).
-    /// </summary>
+    // Regista um novo cliente no estado "Pendente" (aguarda aprovação no Backoffice).
     [HttpPost("register")]
     [AllowAnonymous]
     public async Task<ActionResult<AuthResponseDto>> Register([FromBody] RegistoClienteDto dto)
@@ -89,9 +87,7 @@ public class AuthController : ControllerBase
         });
     }
 
-    /// <summary>
-    /// Autentica um utilizador ativo e devolve um Token JWT com as suas roles.
-    /// </summary>
+    // Autentica um utilizador ativo e devolve um Token JWT com as suas roles.
     [HttpPost("login")]
     [AllowAnonymous]
     public async Task<ActionResult<AuthResponseDto>> Login([FromBody] LoginDto dto)
@@ -142,9 +138,7 @@ public class AuthController : ControllerBase
         });
     }
 
-    /// <summary>
-    /// Devolve os dados do utilizador autenticado a partir do Token JWT (útil para testar no Swagger).
-    /// </summary>
+    // Devolve os dados do utilizador autenticado a partir do Token JWT (útil para testar no Swagger).
     [HttpGet("me")]
     [Authorize]
     public ActionResult<object> Me()

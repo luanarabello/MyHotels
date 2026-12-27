@@ -4,12 +4,10 @@ using RCLMyHotels.Entities;
 
 namespace RCLMyHotels.Data.Services;
 
-/// <summary>
-/// Implementação de ICarrinhoService partilhada entre Web e MAUI:
-/// - Garante a regra de 1 único Hotel/Aparthotel por carrinho/reserva
-/// - Dispara OnChange para atualizar a UI automaticamente
-/// - Persiste o carrinho no IArmazenamentoLocal (não se perde ao passar pelo Login!)
-/// </summary>
+// Implementação de ICarrinhoService partilhada entre Web e MAUI:
+// - Garante a regra de 1 único Hotel/Aparthotel por carrinho/reserva
+// - Dispara OnChange para atualizar a UI automaticamente
+// - Persiste o carrinho no IArmazenamentoLocal (não se perde ao passar pelo Login!)
 public class CarrinhoService : ICarrinhoService
 {
     public const string ChaveCarrinho = "myhotels_carrinho";
@@ -31,9 +29,7 @@ public class CarrinhoService : ICarrinhoService
 
     public decimal Total => _itens.Sum(i => i.Subtotal);
 
-    /// <summary>
-    /// Restaura os itens guardados localmente (chamar ao iniciar a loja ou o Carrinho/Checkout).
-    /// </summary>
+    // Restaura os itens guardados localmente (chamar ao iniciar a loja ou o Carrinho/Checkout).
     public async Task InicializarAsync()
     {
         if (_inicializado)

@@ -4,9 +4,7 @@ using RCLMyHotels.Entities;
 
 namespace RCLMyHotels.Data.Services;
 
-/// <summary>
-/// Implementação de IAuthService para Web e MAUI: comunica com /api/auth/* via HttpClient.
-/// </summary>
+// Implementação de IAuthService para Web e MAUI: comunica com /api/auth/* via HttpClient.
 public class AuthService : IAuthService
 {
     private readonly HttpClient _http;

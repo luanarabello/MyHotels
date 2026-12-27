@@ -8,9 +8,7 @@ namespace RESTfulAPI.Controllers;
 [Route("api/[controller]")]
 public class HotelsController(IHotelRepository hotelRepository) : ControllerBase
 {
-    /// <summary>
-    /// Lista os hotéis e aparthoteis ativos, com filtros opcionais por localização, estrelas e tipo.
-    /// </summary>
+    // Lista os hotéis e aparthoteis ativos, com filtros opcionais por localização, estrelas e tipo.
     [HttpGet]
     public async Task<ActionResult<List<Hotel>>> ObterTodos(
         [FromQuery] string? localizacao = null,
@@ -21,9 +19,7 @@ public class HotelsController(IHotelRepository hotelRepository) : ControllerBase
         return Ok(hoteis);
     }
 
-    /// <summary>
-    /// Devolve o detalhe de um hotel ativo e os respetivos alojamentos ativos.
-    /// </summary>
+    // Devolve o detalhe de um hotel ativo e os respetivos alojamentos ativos.
     [HttpGet("{id:int}")]
     public async Task<ActionResult<Hotel>> ObterPorId(int id)
     {

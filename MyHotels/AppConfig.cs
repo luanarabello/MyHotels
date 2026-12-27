@@ -1,8 +1,6 @@
 namespace MyHotels;
 
-/// <summary>
-/// Constantes globais da aplicação (perfis/roles e políticas de autorização).
-/// </summary>
+// Constantes globais da aplicação (perfis/roles e políticas de autorização).
 public static class AppConfig
 {
     public const string RoleAdmin = "Administrador";

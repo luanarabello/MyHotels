@@ -22,9 +22,7 @@ namespace MyHotels.Data
         [StringLength(100)]
         public string? Localidade { get; set; }
 
-        /// <summary>
-        /// Estado da conta de utilizador ("Pendente" no registo de cliente, "Ativo" após aprovação).
-        /// </summary>
+        // Estado da conta de utilizador ("Pendente" no registo de cliente, "Ativo" após aprovação).
         [Required]
         [StringLength(20)]
         public string Estado { get; set; } = "Pendente";
