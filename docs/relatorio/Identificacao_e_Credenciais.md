@@ -20,8 +20,11 @@
 
 ## 2. Dados de Acesso (Utilizadores Exemplo)
 
-| Perfil | Username / Email | Password | Aplicação |
-| :--- | :--- | :--- | :--- |
-| Administrador | `admin@myhotels.pt` | `Admin#123` | Backoffice (`MyHotels`) |
-| Funcionário | `func@myhotels.pt` | `Func#123` | Backoffice (`MyHotels`) |
-| Cliente | `cliente@myhotels.pt` | `Cliente#123` | Aplicação pública (`MyHotelsWeb` / `MyHotelsMAUI`) |
+| Perfil | Username / Email | Password | Estado | Aplicação |
+| :--- | :--- | :--- | :---: | :--- |
+| Administrador | `admin@myhotels.pt` | `Admin#123` | Ativo | Backoffice (`MyHotels`) |
+| Funcionário | `func@myhotels.pt` | `Func#123` | Ativo | Backoffice (`MyHotels`) |
+| Cliente | `cliente@myhotels.pt` | `Cliente#123` | Ativo | Aplicação pública (`MyHotelsWeb` / `MyHotelsMAUI`) |
+| Cliente | `maria.silva@exemplo.com` | `Cliente#123` | Ativo | Aplicação pública (`MyHotelsWeb` / `MyHotelsMAUI`) |
+| Cliente | `joao.pendente@exemplo.com` | `Cliente#123` | Pendente | Teste de aprovação no Backoffice |
+| Fornecedor | `fornecedor@myhotels.pt` | `Forn#123` | Ativo | Gestão no Backoffice (`MyHotels`) |

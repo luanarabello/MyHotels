@@ -8,7 +8,7 @@ namespace RESTfulAPI.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+[Authorize(Roles = "Cliente")]
 public class ReservasController : ControllerBase
 {
     private readonly IReservaRepository _reservaRepository;

@@ -60,13 +60,16 @@
 \begin{table}[h!]
 \centering
 \renewcommand{\arraystretch}{1.35}
-\begin{tabularx}{\textwidth}{l l l X}
+\begin{tabularx}{\textwidth}{l l l c X}
     \toprule
-    \textbf{Perfil} & \textbf{Username / Email} & \textbf{Password} & \textbf{Aplicação} \\
+    \textbf{Perfil} & \textbf{Username / Email} & \textbf{Password} & \textbf{Estado} & \textbf{Aplicação} \\
     \midrule
-    Administrador & \texttt{admin@myhotels.pt} & \texttt{Admin\#123} & Backoffice (\texttt{MyHotels}) \\
-    Funcionário & \texttt{func@myhotels.pt} & \texttt{Func\#123} & Backoffice (\texttt{MyHotels}) \\
-    Cliente & \texttt{cliente@myhotels.pt} & \texttt{Cliente\#123} & Aplicação pública (\texttt{MyHotelsWeb} / \texttt{MyHotelsMAUI}) \\
+    Administrador & \texttt{admin@myhotels.pt} & \texttt{Admin\#123} & Ativo & Backoffice (\texttt{MyHotels}) \\
+    Funcionário & \texttt{func@myhotels.pt} & \texttt{Func\#123} & Ativo & Backoffice (\texttt{MyHotels}) \\
+    Cliente & \texttt{cliente@myhotels.pt} & \texttt{Cliente\#123} & Ativo & Aplicação pública (\texttt{MyHotelsWeb} / \texttt{MyHotelsMAUI}) \\
+    Cliente & \texttt{maria.silva@exemplo.com} & \texttt{Cliente\#123} & Ativo & Aplicação pública (\texttt{MyHotelsWeb} / \texttt{MyHotelsMAUI}) \\
+    Cliente & \texttt{joao.pendente@exemplo.com} & \texttt{Cliente\#123} & Pendente & Teste de aprovação no Backoffice \\
+    Fornecedor & \texttt{fornecedor@myhotels.pt} & \texttt{Forn\#123} & Ativo & Gestão no Backoffice (\texttt{MyHotels}) \\
     \bottomrule
 \end{tabularx}
 \end{table}

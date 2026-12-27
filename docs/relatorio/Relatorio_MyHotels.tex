@@ -110,7 +110,7 @@ Os objetivos estabelecidos no enunciado foram plenamente alcançados na sua vert
 
 \begin{itemize}
     \item \textbf{Arquitetura obrigatória cumprida:} a solução organiza-se em cinco projetos em \texttt{MyHotels.sln} sobre uma única base de dados SQL Server LocalDB (\texttt{MyHotelsBD}). O Backoffice (\texttt{MyHotels}) comunica diretamente com a base de dados via EF Core e LINQ; a \texttt{RESTfulAPI} expõe os dados de forma controlada com Swagger, Dev Tunnel, Identity Core e JWT; e a biblioteca \texttt{RCLMyHotels} fornece uma interface única para \texttt{MyHotelsWeb} e \texttt{MyHotelsMAUI}.
-    \item \textbf{Interface gráfica conforme o template obrigatório:} os frontends públicos partilham uma única folha de estilos (\texttt{RCLMyHotels/wwwroot/app.css}), reproduzindo a barra de navegação superior horizontal, o friso deslizante de hotéis e aparthoteis, o friso de categorias e subcategorias, o palco central de alojamentos com indicadores de posição e o rodapé \textit{``A nossa sugestão''} com destaque aleatório.
+    \item \textbf{Interface gráfica conforme o template obrigatório:} os frontends públicos partilham uma única folha de estilos (\texttt{RCLMyHotels/wwwroot/app.css}), reproduzindo a barra de navegação superior horizontal, o friso deslizante de hotéis e aparthoteis, o friso de categorias e subcategorias, o palco central de alojamentos com navegação lateral por setas e o rodapé \textit{``A nossa sugestão''} com destaque aleatório.
     \item \textbf{Validação ponta-a-ponta do ciclo de negócio:} foram testados o registo público de clientes em estado \texttt{Pendente}, o bloqueio de autenticação antes de aprovação (\texttt{HTTP 403}), a aprovação no Backoffice, a pesquisa hierárquica no catálogo, o carrinho com unicidade de hotel, o checkout com pagamento simulado (\texttt{HTTP 201} e \texttt{HTTP 402}), o histórico de reservas em Web e MAUI, e a confirmação, rejeição e expedição no Backoffice com atualização de stocks.
 \end{itemize}
 
@@ -266,7 +266,7 @@ Para assegurar consistência funcional e integridade dos dados em todas as camad
     \item \textbf{Integridade referencial e eliminação segura:} hotéis com alojamentos ou reservas, categorias com subcategorias ou alojamentos, modos em uso, e alojamentos ou clientes com reservas associadas não podem ser eliminados fisicamente, recorrendo-se à inativação lógica (\texttt{Ativo = false} ou \texttt{Estado = "Inativo"}).
     \item \textbf{Hierarquia, ordem e exclusividade de categorias:} o campo \texttt{Ordem} é sempre $\ge 1$; impede-se a criação de ciclos na associação de categorias pai; um alojamento não pode combinar simultaneamente categorias da árvore \textit{Quartos} e da árvore \textit{Apartamentos}; e a filtragem por categoria pai inclui automaticamente todas as suas subcategorias descendentes.
     \item \textbf{Gestão segura de imagens:} o carregamento valida a extensão (\texttt{.jpg}, \texttt{.jpeg}, \texttt{.png}, \texttt{.gif}, \texttt{.webp}), o tipo MIME (\texttt{image/*}) e o limite máximo de 2~MB, atribuindo nomes únicos (\texttt{GUID}) em \texttt{wwwroot/img/} e removendo ficheiros substituídos apenas após confirmação na base de dados.
-    \item \textbf{Hierarquia de gestão de utilizadores e proteção da própria conta:} apenas um \texttt{Administrador} pode gerir contas ou perfis de \texttt{Administrador} e \texttt{Funcionário}; um \texttt{Funcionário} apenas gere contas de \texttt{Cliente} e \texttt{Fornecedor}. Nenhum utilizador pode desativar ou eliminar a própria conta nem retirar de si próprio o perfil \texttt{Administrador}.
+    \item \textbf{Hierarquia de gestão de utilizadores, separação de aplicações e proteção da própria conta:} apenas um \texttt{Administrador} pode gerir contas ou perfis de \texttt{Administrador} e \texttt{Funcionário}; um \texttt{Funcionário} apenas gere contas de \texttt{Cliente} e \texttt{Fornecedor}. Nenhum utilizador pode desativar ou eliminar a própria conta nem retirar de si próprio o perfil \texttt{Administrador}. Em conformidade com a Secção~8 do enunciado, contas de \texttt{Administrador}, \texttt{Funcionário} e \texttt{Fornecedor} estão bloqueadas na autenticação da aplicação pública (\texttt{HTTP 403}), sendo os endpoints de reservas protegidos por \texttt{[Authorize(Roles = "Cliente")]}.
     \item \textbf{Workflow de reservas, pagamento simulado e segurança na API:} a reserva é criada em \texttt{Pendente} com desconto imediato de stock e cálculo de $\text{ValorTotal} = \sum(\text{PrecoFinal} \times \text{Quantidade} \times \text{Noites})$ no servidor. Na API, o \texttt{ClienteId} é sempre obtido do Token JWT (\texttt{ClaimTypes.NameIdentifier}) e o pagamento simulado (\texttt{4242...} aprova com referência \texttt{SIM-...}; \texttt{4000...} recusa com \texttt{HTTP 402}) ocorre antes de alterar stocks, sem nunca persistir dados de cartão. No Backoffice, a rejeição repõe stock e a expedição (\texttt{Expedida}, voucher \texttt{MYH-XXXXXX}) exige estado \texttt{Confirmada} e \texttt{Pago = true}.
 \end{enumerate}
 
@@ -277,8 +277,8 @@ Para assegurar consistência funcional e integridade dos dados em todas as camad
 
 \section{Backoffice (\texttt{MyHotels})}
 
-\paragraph{Layout, navegação e serviço de imagens}
-Adaptação do \texttt{MainLayout} e \texttt{NavMenu} com as secções \textit{Catálogo} e \textit{Operações} protegidas com \texttt{<AuthorizeView Roles="Administrador,Funcionario">}, página inicial com indicadores em tempo real, página \textit{Sobre}, serviço \texttt{ImagemService} com fallback \texttt{placeholder.svg} e cultura \texttt{pt-PT}.
+\paragraph{Layout, navegação, seed e localização}
+Adaptação do \texttt{MainLayout} e \texttt{NavMenu} com as secções \textit{Catálogo} e \textit{Operações} protegidas com \texttt{<AuthorizeView Roles="Administrador,Funcionario">}, página inicial com indicadores em tempo real, página \textit{Sobre}, serviço \texttt{ImagemService} com fallback \texttt{placeholder.svg}, tradução integral das mensagens do Identity para português (\texttt{PortugueseIdentityErrorDescriber}), cultura \texttt{pt-PT} e inicialização idempotente de dados de demonstração (\texttt{Inicializacao.SeedAsync}: 5 hotéis e aparthoteis, 12 alojamentos com fotografias reais em \texttt{wwwroot/img/}, 12 categorias e subcategorias, 4 modos de disponibilização e 6 contas de exemplo).
 
 \paragraph{Gestão do catálogo}
 Implementação dos módulos CRUD completos para \textbf{Hotéis e Aparthoteis} (\texttt{/hoteis}), \textbf{Categorias e Subcategorias} (\texttt{/categorias}), \textbf{Modos de Disponibilização} (\texttt{/modos-disponibilizacao}) e \textbf{Alojamentos} (\texttt{/alojamentos}), incluindo listagens em \texttt{QuickGrid} com ordenação, paginação e filtros combináveis, gestão rápida de stock, classificação múltipla \texttt{N:M} e upload validado de imagens.
@@ -290,14 +290,14 @@ Módulo \texttt{/utilizadores} em \texttt{QuickGrid} com filtros por texto, perf
 
 \begin{itemize}
     \item \textbf{Catálogo público:} \texttt{HotelsController} (\texttt{GET /api/hotels}, \texttt{/api/hotels/\{id\}}), \texttt{CategoriasController} (\texttt{GET /api/categorias}, \texttt{/api/categorias/\{id\}}) e \texttt{AlojamentosController} (\texttt{GET /api/alojamentos} com filtro hierárquico por categoria, \texttt{/api/alojamentos/\{id\}} e \texttt{/api/alojamentos/destaque} aleatório), apoiados em repositórios EF Core. A pasta \texttt{MyHotels/wwwroot/img/} é exposta em \texttt{/img} via \texttt{PhysicalFileProvider}.
-    \item \textbf{Autenticação JWT (\texttt{AuthController}):} \texttt{POST /api/auth/register} (\texttt{201 Created}, estado \texttt{Pendente}), \texttt{POST /api/auth/login} (\texttt{401} credenciais inválidas, \texttt{403} conta pendente ou inativa, \texttt{200 OK} com Token JWT \texttt{HS256} válido por 8 horas) e \texttt{GET /api/auth/me} (\texttt{[Authorize]}).
-    \item \textbf{Reservas (\texttt{ReservasController}):} \texttt{POST /api/reservas}, \texttt{GET /api/reservas/minhas} e \texttt{GET /api/reservas/\{id\}}, protegidos por \texttt{[Authorize]} e suportados por \texttt{ReservaRepository} e \texttt{PagamentoSimulado}.
+    \item \textbf{Autenticação JWT (\texttt{AuthController}):} \texttt{POST /api/auth/register} (\texttt{201 Created}, estado \texttt{Pendente}), \texttt{POST /api/auth/login} (\texttt{401} credenciais inválidas, \texttt{403} conta pendente/inativa ou perfil não-\texttt{Cliente}, \texttt{200 OK} com Token JWT \texttt{HS256} válido por 8 horas) e \texttt{GET /api/auth/me} (\texttt{[Authorize]}), com mensagens de erro de validação do Identity traduzidas para português (\texttt{PortugueseIdentityErrorDescriber}).
+    \item \textbf{Reservas (\texttt{ReservasController}):} \texttt{POST /api/reservas}, \texttt{GET /api/reservas/minhas} e \texttt{GET /api/reservas/\{id\}}, todos protegidos por \texttt{[Authorize(Roles = "Cliente")]} e suportados por \texttt{ReservaRepository} e \texttt{PagamentoSimulado}.
 \end{itemize}
 
 \section{Biblioteca partilhada (\texttt{RCLMyHotels})}
 
 \begin{itemize}
-    \item \textbf{Folha de estilos única (\texttt{wwwroot/app.css}):} CSS partilhado entre Web e MAUI respeitando o template gráfico obrigatório da Secção 6 do enunciado (barra superior horizontal, friso azul de hotéis, friso de categorias/subcategorias, palco creme central com friso de alojamentos e bolinhas indicadoras, e rodapé \textit{``A nossa sugestão''}).
+    \item \textbf{Folha de estilos única (\texttt{wwwroot/app.css}):} CSS partilhado entre Web e MAUI com tipografia \textit{Montserrat} e respeito fiel ao template gráfico obrigatório da Secção 6 do enunciado (barra superior horizontal, friso azul de hotéis, friso de categorias/subcategorias, palco creme central com friso de alojamentos e rodapé \textit{``A nossa sugestão''}).
     \item \textbf{Serviços de cliente:} \texttt{CatalogoService}, \texttt{IArmazenamentoLocal}, \texttt{JwtAuthStateProvider}, \texttt{AuthService}, \texttt{CarrinhoService} (reativo via \texttt{OnChange}, regra de unicidade de hotel e persistência local) e \texttt{ReservaService}.
     \item \textbf{Páginas e navegação:} \texttt{Home.razor} (\texttt{/}, \texttt{/catalogo}), \texttt{AlojamentoDetalhes.razor} (\texttt{/alojamento/\{id\}}), \texttt{Login.razor}, \texttt{Registo.razor}, \texttt{Carrinho.razor}, \texttt{Checkout.razor}, \texttt{MinhasReservas.razor} e \texttt{Shared/NavMenu.razor}.
 \end{itemize}
@@ -328,6 +328,9 @@ A Tabela~\ref{tab:credenciais} apresenta as credenciais dos utilizadores de test
     Administrador & \texttt{admin@myhotels.pt} & \texttt{Admin\#123} & Ativo & Backoffice (\texttt{MyHotels}) \\
     Funcionário & \texttt{func@myhotels.pt} & \texttt{Func\#123} & Ativo & Backoffice (\texttt{MyHotels}) \\
     Cliente & \texttt{cliente@myhotels.pt} & \texttt{Cliente\#123} & Ativo & Frontends (\texttt{MyHotelsWeb} e \texttt{MyHotelsMAUI}) \\
+    Cliente & \texttt{maria.silva@exemplo.com} & \texttt{Cliente\#123} & Ativo & Frontends (\texttt{MyHotelsWeb} e \texttt{MyHotelsMAUI}) \\
+    Cliente & \texttt{joao.pendente@exemplo.com} & \texttt{Cliente\#123} & Pendente & Teste de bloqueio (\texttt{403}) e aprovação no Backoffice \\
+    Fornecedor & \texttt{fornecedor@myhotels.pt} & \texttt{Forn\#123} & Ativo & Associado a alojamentos no Backoffice \\
     \bottomrule
 \end{tabularx}
 \caption{Credenciais de acesso dos utilizadores de demonstração.}
@@ -369,7 +372,8 @@ A Tabela~\ref{tab:testes} sintetiza os dez casos de teste principais executados 
     T07 & \texttt{API} / \texttt{RCL} & Mistura de alojamentos de hotéis distintos & Bloqueado no \texttt{CarrinhoService} e na API (\texttt{400 Bad Request}). & \checkmark \\
     T08 & \texttt{MyHotels} & Ciclo de vida da reserva (confirmar, expedir, rejeitar) & Rejeição repõe stock; expedição exige \texttt{Confirmada} + \texttt{Pago} e gera voucher \texttt{MYH-XXXXXX}. & \checkmark \\
     T09 & \texttt{MyHotelsWeb} & Montra pública via Dev Tunnel (3 frisos e destaque) & Comunicação via \texttt{ApiConfig.cs}, imagens \texttt{/img} e fidelidade ao template obrigatório. & \checkmark \\
-    T10 & \texttt{MyHotelsMAUI} & Login, \textit{Minhas Reservas} e isolamento de contas & Mesma UI/CSS da RCL, persistência local e histórico filtrado pelo JWT. & \checkmark \\
+    T10 & \texttt{MyHotelsMAUI} & Login, \textit{Minhas Reservas} e interface única (Windows) & Mesma UI/CSS da RCL, fotografias reais via Dev Tunnel e histórico filtrado pelo JWT. & \checkmark \\
+    T11 & \texttt{API} / \texttt{Web} & Tentativa de login de \texttt{Administrador} na loja pública & Devolve \texttt{403 Forbidden} e indica acesso exclusivo pelo Backoffice; \texttt{ReservasController} exige role \texttt{Cliente}. & \checkmark \\
 \end{longtable}
 
 \section{Evidências visuais}
@@ -397,18 +401,48 @@ Demonstra o acesso exclusivo de \texttt{Administrador}/\texttt{Funcionário} ao 
     \label{fig:bo_catalogo}
 \end{figure}
 
-\paragraph{Gestão de utilizadores e ciclo de vida de reservas no Backoffice}
-Valida o fluxo operacional interno: aprovação de clientes registados no frontend (\texttt{Pendente} $\rightarrow$ \texttt{Ativo}), aplicação das restrições de perfil entre \texttt{Administrador} e \texttt{Funcionário}, e controlo completo do ciclo de vida das reservas, incluindo confirmação, rejeição com reposição automática de stock, simulação de pagamento e expedição de documentos com voucher \texttt{MYH-XXXXXX} (Figura~\ref{fig:bo_operacoes}).
+\paragraph{Proteção de integridade referencial na eliminação}
+Comprova que registos com dependências na base de dados não podem ser eliminados fisicamente. Ao tentar apagar o hotel \textit{MyHotels Atlântico}, o Backoffice verifica as associações existentes (alojamentos e reservas), bloqueia a eliminação física e disponibiliza a alternativa de inativação lógica (\textit{Inativar Hotel em vez de Apagar}), preservando todo o histórico (Figura~\ref{fig:bo_integridade}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{prints/fig3c_backoffice_integridade.jpg}
+    \caption{Backoffice (\texttt{MyHotels}): bloqueio de eliminação física por integridade referencial com opção de inativação lógica.}
+    \label{fig:bo_integridade}
+\end{figure}
+
+\paragraph{Gestão de utilizadores e hierarquia de permissões}
+Valida as regras de autorização da Secção~8 do enunciado no módulo \texttt{/utilizadores}. Ao iniciar sessão como \texttt{Funcionário} (\texttt{func@myhotels.pt}), o sistema permite ativar clientes pendentes (\texttt{joao.pendente@exemplo.com}) e gerir contas de \texttt{Cliente} e \texttt{Fornecedor}, mas restringe apenas a \textit{Detalhes} quer a conta do \texttt{Administrador} quer a própria conta (\textit{A tua conta}), impedindo a auto-desativação ou auto-eliminação (Figura~\ref{fig:bo_utilizadores}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{prints/fig3b_backoffice_utilizadores_func.jpg}
+    \caption{Backoffice (\texttt{MyHotels}): gestão de utilizadores com perfil \texttt{Funcionário}, aprovação de pendentes e proteção da própria conta e do \texttt{Administrador}.}
+    \label{fig:bo_utilizadores}
+\end{figure}
+
+\paragraph{Gestão de reservas e ciclo de vida no Backoffice}
+Evidencia a listagem de reservas em \texttt{QuickGrid} com filtros combináveis (estado, hotel, cliente e intervalo de datas de check-in), indicadores de resumo e ações rápidas (\textit{Confirmar}, \textit{Rejeitar} com reposição automática de stock e \textit{Gerir}), mostrando reservas nos diversos estados do fluxo de negócio (Figura~\ref{fig:bo_operacoes}).
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.92\textwidth]{prints/fig3_backoffice_operacoes.jpg}
-    \caption{Backoffice (\texttt{MyHotels}): aprovação de utilizadores e gestão de estados de reservas.}
+    \caption{Backoffice (\texttt{MyHotels}): listagem e gestão de estados de reservas em \texttt{QuickGrid}.}
     \label{fig:bo_operacoes}
 \end{figure}
 
+\paragraph{Expedição de documentos, voucher e atualização de stock}
+Comprova a conclusão do ciclo de vida de uma reserva confirmada e paga no Backoffice (\texttt{/reservas/details?id=5}). Após a expedição simulada de documentos, o estado transita para \texttt{Expedida}, é emitido o comprovativo com voucher único (\texttt{MYH-000005}) e confirma-se a atualização imediata do stock do alojamento reservado (\textit{Quarto Familiar Belém}, de 4 para 3 unidades disponíveis) (Figura~\ref{fig:bo_expedicao}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{prints/fig3d_backoffice_expedicao_voucher.jpg}
+    \caption{Backoffice (\texttt{MyHotels}): detalhe da reserva expedida com emissão do voucher \texttt{MYH-000005} e stock atualizado.}
+    \label{fig:bo_expedicao}
+\end{figure}
+
 \paragraph{Frontend Web conforme o template obrigatório}
-Evidencia a página inicial do \texttt{MyHotelsWeb} a consumir a \texttt{RESTfulAPI} através do Dev Tunnel, cumprindo o esquema gráfico obrigatório da Secção 6 do enunciado: barra superior horizontal, friso deslizante de hotéis e aparthoteis, friso de categorias e subcategorias com filtros rápidos, palco central com cartões de alojamentos e indicadores de posição, e rodapé \textit{``A nossa sugestão''} alimentado por \texttt{GET /api/alojamentos/destaque} (Figura~\ref{fig:web_catalogo}).
+Evidencia a página inicial do \texttt{MyHotelsWeb} a consumir a \texttt{RESTfulAPI} através do Dev Tunnel, cumprindo o esquema gráfico obrigatório da Secção 6 do enunciado: barra superior horizontal, friso deslizante de hotéis e aparthoteis, friso de categorias e subcategorias com filtros rápidos, palco central com cartões de alojamentos e navegação por setas, e rodapé \textit{``A nossa sugestão''} alimentado por \texttt{GET /api/alojamentos/destaque} (Figura~\ref{fig:web_catalogo}).
 
 \begin{figure}[H]
     \centering
@@ -416,6 +450,16 @@ Evidencia a página inicial do \texttt{MyHotelsWeb} a consumir a \texttt{RESTful
     \figplaceholder{prints/fig4\_web\_catalogo\_template.png}{Frontend Web (MyHotelsWeb) --- Montra pública segundo o template obrigatório}
     \caption{Frontend Web (\texttt{MyHotelsWeb}): catálogo público via Dev Tunnel seguindo o template obrigatório.}
     \label{fig:web_catalogo}
+\end{figure}
+
+\paragraph{Separação de perfis no login da aplicação pública}
+Valida a regra de segurança da Secção~8 do enunciado segundo a qual os perfis \texttt{Administrador} e \texttt{Funcionário} pertencem exclusivamente ao Backoffice. Ao tentar autenticar \texttt{admin@myhotels.pt} na loja pública, o método \texttt{Login} do \texttt{AuthController} verifica a presença da role \texttt{Cliente} e devolve \texttt{HTTP 403 Forbidden} com mensagem explicativa em português; como segunda camada de defesa, o \texttt{ReservasController} aplica o atributo \texttt{[Authorize(Roles = "Cliente")]} (Figura~\ref{fig:web_bloqueio_admin}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{prints/fig4b_web_bloqueio_admin.png}
+    \caption{Frontend Web (\texttt{MyHotelsWeb}): bloqueio de autenticação do perfil \texttt{Administrador} na aplicação pública (\texttt{HTTP 403}).}
+    \label{fig:web_bloqueio_admin}
 \end{figure}
 
 \paragraph{Detalhes do alojamento, carrinho e checkout}
@@ -429,14 +473,23 @@ Comprova o percurso completo de seleção e reserva: consulta das característic
     \label{fig:web_checkout}
 \end{figure}
 
-\paragraph{Aplicação nativa \texttt{MyHotelsMAUI} e reutilização da interface única}
-Demonstra a execução da aplicação nativa .NET MAUI Blazor Hybrid (\texttt{MyHotelsMAUI}), comprovando a reutilização integral da interface gráfica e da folha de estilos única (\texttt{RCLMyHotels/wwwroot/app.css}) da versão Web, bem como a consulta autenticada do histórico de reservas (\textit{Minhas Reservas}) filtrado pelo utilizador autenticado (Figura~\ref{fig:maui}).
+\paragraph{Histórico de reservas do cliente e sincronização em tempo real}
+Demonstra a área autenticada \textit{Minhas Reservas} (\texttt{/minhas-reservas}) no \texttt{MyHotelsWeb} via Dev Tunnel, alimentada por \texttt{GET /api/reservas/minhas} com o \texttt{ClienteId} extraído do Token JWT. Confirma a sincronização imediata com as ações efetuadas no Backoffice, exibindo a Reserva~\#5 já no estado \texttt{Expedida}, paga e com o selo de voucher \texttt{Documentos expedidos \textperiodcentered{} Voucher MYH-000005} (Figura~\ref{fig:web_minhas_reservas}).
 
 \begin{figure}[H]
     \centering
-    % \includegraphics[width=0.92\textwidth]{prints/fig6_maui_ui_reservas.png}
-    \figplaceholder{prints/fig6\_maui\_ui\_reservas.png}{Frontend Nativo (MyHotelsMAUI) --- Mesma UI/CSS da RCL e Minhas Reservas}
-    \caption{Frontend Nativo (\texttt{MyHotelsMAUI}): interface única partilhada e histórico \textit{Minhas Reservas}.}
+    \includegraphics[width=0.92\textwidth]{prints/fig5b_web_minhas_reservas.jpg}
+    \caption{Frontend Web (\texttt{MyHotelsWeb}): histórico \textit{Minhas Reservas} via Dev Tunnel com badge do voucher \texttt{MYH-000005}.}
+    \label{fig:web_minhas_reservas}
+\end{figure}
+
+\paragraph{Aplicação nativa \texttt{MyHotelsMAUI} e reutilização da interface única}
+Demonstra a execução da aplicação nativa .NET MAUI Blazor Hybrid (\texttt{MyHotelsMAUI}) em \textit{Windows Machine}, comprovando a reutilização integral da interface gráfica, da folha de estilos única (\texttt{RCLMyHotels/wwwroot/app.css}) e do carregamento de imagens via \texttt{RESTfulAPI} e Dev Tunnel, apresentando os mesmos três frisos e o destaque \textit{``A nossa sugestão''} da versão Web (Figura~\ref{fig:maui}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{prints/fig6_maui_ui_reservas.jpg}
+    \caption{Frontend Nativo (\texttt{MyHotelsMAUI} --- Windows): interface única partilhada com fotografias reais via Dev Tunnel.}
     \label{fig:maui}
 \end{figure}
 
@@ -458,6 +511,7 @@ Ao longo do desenvolvimento surgiram vários desafios técnicos relevantes, supe
     \item \textbf{Eliminação do problema N+1 e gestão de \texttt{DbContext} em Blazor Server:} carregaram-se utilizadores e perfis em apenas duas consultas fixas e recorreu-se a \texttt{IDbContextFactory} e \texttt{IServiceScopeFactory} para escopos curtos por operação.
     \item \textbf{Persistência de JWT e carrinho entre Web e MAUI:} criou-se o contrato \texttt{IArmazenamentoLocal} na RCL, permitindo reutilizar integralmente os serviços de autenticação, carrinho e reservas nos dois hospedeiros.
     \item \textbf{Dev Tunnel público, MAUI Windows e layout horizontal da barra de navegação:} centralizou-se o Dev Tunnel em \texttt{RCLMyHotels/ApiConfig.cs} enviando o cabeçalho \texttt{X-Tunnel-Skip-AntiPhishing-Page: true} para evitar o ecrã anti-phishing em pedidos \texttt{HttpClient}; configurou-se o \texttt{MyHotelsMAUI} em modo \textit{unpackaged} (\texttt{<WindowsPackageType>None</WindowsPackageType>}) para eliminar o erro \texttt{MsixPackage} em Windows; e aplicou-se \texttt{display: flex !important} na navegação da RCL para alinhamento horizontal fiel ao template.
+    \item \textbf{Mensagens de erro do Identity em inglês e seed incremental de fotografias:} por omissão o ASP.NET Core Identity devolve erros de palavra-passe e conta em inglês; implementou-se \texttt{PortugueseIdentityErrorDescriber} no Backoffice e na \texttt{RESTfulAPI} para apresentar todas as validações em português, bem como um \texttt{Inicializacao.SeedAsync} idempotente que atualiza fotografias e dados sem duplicar registos.
 \end{itemize}
 
 % =========================================================================

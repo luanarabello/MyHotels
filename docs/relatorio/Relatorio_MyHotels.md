@@ -18,7 +18,7 @@ O presente trabalho prático tem como objetivo o desenvolvimento da plataforma *
 Os objetivos definidos no enunciado foram **plenamente alcançados** na sua vertente funcional, arquitetural e visual:
 
 - **Arquitetura obrigatória cumprida na íntegra:** Solução composta por 5 projetos em `MyHotels.sln` partilhando uma **única base de dados SQL Server LocalDB** (`MyHotelsBD`), com o Backoffice (`MyHotels`) ligado diretamente à base de dados via EF Core + LINQ, a `RESTfulAPI` a mediar todo o acesso dos frontends públicos via **Dev Tunnel** com **Identity Core + JWT** e **Swagger**, e uma interface única em `RCLMyHotels` consumida tanto por `MyHotelsWeb` como por `MyHotelsMAUI`.
-- **Interface gráfica fiel ao template obrigatório:** Ambas as aplicações públicas partilham uma única folha de estilos (`RCLMyHotels/wwwroot/app.css`) reproduzindo a barra de navegação superior horizontal, o friso deslizante de hotéis/aparthoteis, o friso de categorias e subcategorias, o palco central de alojamentos com indicadores de posição e o rodapé *"A nossa sugestão"* com destaque aleatório.
+- **Interface gráfica fiel ao template obrigatório:** Ambas as aplicações públicas partilham uma única folha de estilos (`RCLMyHotels/wwwroot/app.css`) reproduzindo a barra de navegação superior horizontal, o friso deslizante de hotéis/aparthoteis, o friso de categorias e subcategorias, o palco central de alojamentos com navegação lateral por setas e o rodapé *"A nossa sugestão"* com destaque aleatório.
 - **Ciclo completo de negócio validado ponta-a-ponta:** Foram testados com sucesso o registo público de clientes no estado `Pendente`, o bloqueio de login antes de aprovação (`HTTP 403`), a aprovação no Backoffice, a exploração do catálogo, o carrinho com unicidade de hotel, o checkout com pagamento simulado (`HTTP 201` / `HTTP 402`), a consulta de histórico em Web e MAUI, e a confirmação/rejeição/expedição de reservas no Backoffice com atualização automática de stocks.
 
 ---
@@ -110,7 +110,7 @@ erDiagram
   - `GET /api/reservas/minhas` e `GET /api/reservas/{id}` (`[Authorize]`): histórico e detalhe filtrados pelo `ClienteId` do JWT.
 
 ### 5.3 Biblioteca Partilhada (`RCLMyHotels`) — UI Única & Serviços (Web + MAUI)
-- **Folha de Estilos Única (`wwwroot/app.css`) & Placeholder (`wwwroot/img/placeholder.svg`):** CSS único partilhado por Web e MAUI seguindo o template obrigatório da Secção 6 do enunciado (barra de navegação horizontal no topo, friso superior azul, friso de categorias/subcategorias, palco creme `#faefe0` com friso central de alojamentos + bolinhas indicadoras e rodapé *"A nossa sugestão"*).
+- **Folha de Estilos Única (`wwwroot/app.css`) & Placeholder (`wwwroot/img/placeholder.svg`):** CSS único partilhado por Web e MAUI com tipografia *Montserrat* seguindo o template obrigatório da Secção 6 do enunciado (barra de navegação horizontal no topo, friso superior azul, friso de categorias/subcategorias, palco creme `#faefe0` com friso central de alojamentos e rodapé *"A nossa sugestão"*).
 - **Serviços (`Data/Services/`):**
   - `CatalogoService` (`ICatalogoService`): consome os endpoints públicos de catálogo da API via `HttpClient` com normalização automática das URLs de imagens.
   - `IArmazenamentoLocal`, `JwtAuthStateProvider` e `AuthService`: descodificação e validação de expiração do JWT e comunicação com `/api/auth/*`.
@@ -135,6 +135,9 @@ erDiagram
 | Administrador | `admin@myhotels.pt` | `Admin#123` | Ativo | Backoffice (`MyHotels`) |
 | Funcionário | `func@myhotels.pt` | `Func#123` | Ativo | Backoffice (`MyHotels`) |
 | Cliente | `cliente@myhotels.pt` | `Cliente#123` | Ativo | Frontends (`MyHotelsWeb` / `MyHotelsMAUI`) |
+| Cliente | `maria.silva@exemplo.com` | `Cliente#123` | Ativo | Frontends (`MyHotelsWeb` / `MyHotelsMAUI`) |
+| Cliente | `joao.pendente@exemplo.com` | `Cliente#123` | Pendente | Teste de bloqueio (`403`) e aprovação no Backoffice |
+| Fornecedor | `fornecedor@myhotels.pt` | `Forn#123` | Ativo | Associado a alojamentos no Backoffice |
 
 > **Nota sobre o Dev Tunnel:** Durante a fase de desenvolvimento, a comunicação entre os frontends (`MyHotelsWeb` e `MyHotelsMAUI`) e a `RESTfulAPI` é feita através de um **Dev Tunnel** persistente e público configurado em `RCLMyHotels/ApiConfig.cs`. Caso a solução seja executada noutro computador com um novo Dev Tunnel no Visual Studio, basta atualizar a constante `DevTunnelUrl` nesse ficheiro (ou apontar `BaseUrl` para `LocalUrl` em testes estritamente locais).
 
@@ -157,11 +160,10 @@ Para validar o cumprimento integral dos requisitos funcionais, das regras de neg
 | **T07** | `RESTfulAPI` / `RCLMyHotels` | Tentativa de misturar alojamentos de dois hotéis distintos na mesma reserva | Rejeitado tanto no `CarrinhoService` (frontend) como no `ReservaRepository` (`400 Bad Request`). | ✅ |
 | **T08** | `MyHotels` (Backoffice) | Ciclo de vida da reserva: `Confirmar`, `Expedir` (voucher) e `Rejeitar` | Rejeição repõe stock automaticamente; expedição exige `Confirmada` + `Pago = true` e gera voucher `MYH-XXXXXX`. | ✅ |
 | **T09** | `MyHotelsWeb` (Dev Tunnel) | Navegação do catálogo público (3 frisos, filtros hierárquicos e *"A nossa sugestão"*) | Comunicação via Dev Tunnel (`ApiConfig.cs`), carregamento de imagens `/img` e fidelidade ao template da Secção 6. | ✅ |
-| **T10** | `MyHotelsMAUI` (Windows) | Login de cliente, consulta de *Minhas Reservas* e isolamento de contas | Mesma UI/CSS da `RCLMyHotels`, persistência via `ArmazenamentoMaui` e histórico filtrado pelo `ClienteId` do JWT. | ✅ |
+| **T10** | `MyHotelsMAUI` (Windows) | Interface única com fotografias reais via Dev Tunnel | Mesma UI/CSS da `RCLMyHotels`, 5 hotéis, 12 fotografias reais e destaque aleatório. | ✅ |
+| **T11** | `RESTfulAPI` / `MyHotelsWeb` | Tentativa de login de `Administrador` na loja pública | Devolve `403 Forbidden` (acesso exclusivo pelo Backoffice); `ReservasController` exige `[Authorize(Roles = "Cliente")]`. | ✅ |
 
 ### 7.2 Evidências Visuais (Capturas de Ecrã)
-
-*(Inserir as capturas de ecrã finais na pasta `docs/relatorio/prints/` após o carregamento das imagens reais na base de dados.)*
 
 #### Figura 1 — `RESTfulAPI`: Swagger via Dev Tunnel (`POST /api/reservas` — `201 Created`)
 ![Swagger via Dev Tunnel](prints/fig1_swagger_devtunnel.png)
@@ -173,25 +175,50 @@ Para validar o cumprimento integral dos requisitos funcionais, das regras de neg
 
 **Descrição e objetivo do teste:** Evidencia a aplicação de Gestão de Alojamentos acedida exclusivamente por `Administrador`/`Funcionário`, ligada diretamente à base de dados LocalDB via EF Core e LINQ. Mostra a listagem em `QuickGrid` com ordenação, paginação e filtros combináveis (hotel, categoria hierárquica, modo de disponibilização e estado/stock), bem como a apresentação das imagens carregadas em `wwwroot/img/` e o cálculo do `PrecoFinal` a partir de `PrecoBase` e `PercentagemLucro`.
 
-#### Figura 3 — Backoffice (`MyHotels`): Gestão de Utilizadores e Reservas
-![Backoffice Utilizadores e Reservas](prints/fig3_backoffice_operacoes.jpg)
+#### Figura 3 — Backoffice (`MyHotels`): Proteção de Integridade Referencial na Eliminação
+![Backoffice Integridade](prints/fig3c_backoffice_integridade.jpg)
 
-**Descrição e objetivo do teste:** Comprova o fluxo operacional interno do Backoffice: aprovação de clientes registados no frontend (`Pendente` → `Ativo`), controlo rigoroso de permissões entre `Administrador` e `Funcionário` (impedindo a auto-desativação/auto-eliminação), e gestão completa do estado das reservas (`Confirmar`, `Rejeitar` com reposição de stock, `Simular Pagamento` e `Expedir Documentos` com geração do voucher `MYH-XXXXXX`).
+**Descrição e objetivo do teste:** Comprova que registos com dependências (hotéis com alojamentos ou reservas associadas) não podem ser eliminados fisicamente, bloqueando a operação e disponibilizando a alternativa de inativação lógica (*Inativar Hotel em vez de Apagar*) para preservar todo o histórico.
 
-#### Figura 4 — Frontend Web (`MyHotelsWeb`): Montra Pública segundo o Template Obrigatório
+#### Figura 4 — Backoffice (`MyHotels`): Gestão de Utilizadores e Hierarquia (`Funcionário`)
+![Backoffice Utilizadores](prints/fig3b_backoffice_utilizadores_func.jpg)
+
+**Descrição e objetivo do teste:** Valida a separação de permissões no módulo `/utilizadores`: com sessão iniciada como `Funcionário` (`func@myhotels.pt`), é possível aprovar clientes pendentes (`joao.pendente@exemplo.com`) e gerir contas `Cliente`/`Fornecedor`, mas tanto o `Administrador` como a própria conta (*A tua conta*) ficam restringidos apenas a *Detalhes*, impedindo auto-desativação e auto-eliminação.
+
+#### Figura 5 — Backoffice (`MyHotels`): Listagem e Gestão de Reservas
+![Backoffice Reservas](prints/fig3_backoffice_operacoes.jpg)
+
+**Descrição e objetivo do teste:** Comprova a gestão centralizada de reservas em `QuickGrid` com filtros (estado, hotel, cliente e datas de check-in), indicadores de resumo e ações rápidas (`Confirmar`, `Rejeitar` com reposição de stock e `Gerir`).
+
+#### Figura 6 — Backoffice (`MyHotels`): Expedição de Documentos e Voucher
+![Backoffice Expedição](prints/fig3d_backoffice_expedicao_voucher.jpg)
+
+**Descrição e objetivo do teste:** Valida a transição de uma reserva confirmada e paga para `Expedida` (`/reservas/details?id=5`), com emissão do comprovativo e voucher único (`MYH-000005`) e atualização imediata do stock do alojamento (*Quarto Familiar Belém*, de 4 para 3 unidades disponíveis).
+
+#### Figura 7 — Frontend Web (`MyHotelsWeb`): Montra Pública segundo o Template Obrigatório
 `![Frontend Web Template](prints/fig4_web_catalogo_template.png)`
 
-**Descrição e objetivo do teste:** Demonstra a página inicial da aplicação pública `MyHotelsWeb` a comunicar com a `RESTfulAPI` através do **Dev Tunnel**, cumprindo fielmente o template gráfico obrigatório da Secção 6 do enunciado: barra superior horizontal, friso deslizante de Hotéis/Aparthoteis, friso de Categorias/Subcategorias e filtros, palco creme central com cartões de Alojamentos, preços, disponibilidade e indicadores de posição, e rodapé *"A nossa sugestão"* com destaque aleatório (`GET /api/alojamentos/destaque`).
+**Descrição e objetivo do teste:** Demonstra a página inicial da aplicação pública `MyHotelsWeb` a comunicar com a `RESTfulAPI` através do **Dev Tunnel**, cumprindo fielmente o template gráfico obrigatório da Secção 6 do enunciado: barra superior horizontal, friso deslizante de Hotéis/Aparthoteis, friso de Categorias/Subcategorias e filtros, palco creme central com cartões de Alojamentos, preços, disponibilidade e navegação por setas, e rodapé *"A nossa sugestão"* com destaque aleatório (`GET /api/alojamentos/destaque`).
 
-#### Figura 5 — Frontend Web (`MyHotelsWeb`): Detalhes do Alojamento, Carrinho e Checkout
+#### Figura 8 — Frontend Web (`MyHotelsWeb`): Bloqueio de Perfis de Backoffice (`403 Forbidden`)
+![Bloqueio Admin no Frontend](prints/fig4b_web_bloqueio_admin.png)
+
+**Descrição e objetivo do teste:** Comprova a separação rigorosa de perfis exigida na Secção 8 do enunciado: ao tentar autenticar `admin@myhotels.pt` na aplicação pública, o `AuthController` valida a role `Cliente` e devolve `HTTP 403 Forbidden` com mensagem explicativa em português; como segunda camada de defesa, o `ReservasController` aplica `[Authorize(Roles = "Cliente")]`.
+
+#### Figura 9 — Frontend Web (`MyHotelsWeb`): Detalhes do Alojamento, Carrinho e Checkout
 `![Frontend Web Checkout](prints/fig5_web_carrinho_checkout.png)`
 
 **Descrição e objetivo do teste:** Valida o percurso completo de compra/reserva do cliente: visualização das características de um alojamento (`/alojamento/{id}`), adição de unidades ao carrinho (com bloqueio automático se o utilizador tentar combinar dois hotéis diferentes), redirecionamento para autenticação apenas no momento da finalização da reserva (conforme exigido na Secção 1 do enunciado) e submissão do checkout com escolha de datas e pagamento simulado.
 
-#### Figura 6 — Frontend Nativo (`MyHotelsMAUI`): Reutilização da UI Única e *Minhas Reservas*
-`![Frontend MAUI](prints/fig6_maui_ui_reservas.png)`
+#### Figura 10 — Frontend Web (`MyHotelsWeb`): Histórico *Minhas Reservas* e Voucher
+![Minhas Reservas](prints/fig5b_web_minhas_reservas.jpg)
 
-**Descrição e objetivo do teste:** Demonstra a aplicação nativa `.NET MAUI Blazor Hybrid` (`MyHotelsMAUI`) a renderizar exatamente a mesma interface gráfica e folha de estilos única (`RCLMyHotels/wwwroot/app.css`) da versão Web, consumindo os mesmos dados via `RESTfulAPI` e apresentando o histórico autenticado de reservas (*Minhas Reservas*) com estados, valores totais e voucher de expedição.
+**Descrição e objetivo do teste:** Demonstra a página autenticada `/minhas-reservas` via Dev Tunnel (`GET /api/reservas/minhas` filtrado pelo `ClienteId` do JWT), refletindo em tempo real a expedição realizada no Backoffice com o selo `Documentos expedidos · Voucher MYH-000005`.
+
+#### Figura 11 — Frontend Nativo (`MyHotelsMAUI`): Reutilização da UI Única via Dev Tunnel
+![Frontend MAUI](prints/fig6_maui_ui_reservas.jpg)
+
+**Descrição e objetivo do teste:** Demonstra a aplicação nativa `.NET MAUI Blazor Hybrid` (`MyHotelsMAUI`) em *Windows Machine* a renderizar exatamente a mesma interface gráfica e folha de estilos única (`RCLMyHotels/wwwroot/app.css`) da versão Web, consumindo os mesmos dados e fotografias reais via `RESTfulAPI` e Dev Tunnel (3 frisos + *"A nossa sugestão"*).
 
 ---
 
@@ -205,7 +232,8 @@ Para validar o cumprimento integral dos requisitos funcionais, das regras de neg
 - **Compatibilidade com Bootstrap 5.1.0 e eliminação de scroll horizontal no `QuickGrid`:** O template Blazor inclui Bootstrap v5.1.0, no qual classes introduzidas no Bootstrap 5.3 (como `bg-*-subtle` e `text-*-emphasis`) não existem, deixando alguns badges com texto branco invisível. Substituíram-se todos os badges (incluindo o badge de voucher expedido em `MinhasReservas.razor`) por classes nativas do Bootstrap 5.1 e compactou-se a grelha `QuickGrid` de Alojamentos de 11 para 6 colunas estruturadas, eliminando o scroll horizontal.
 - **Filtragem hierárquica e prevenção de ciclos em Categorias:** Para garantir que filtrar por uma categoria pai (ex.: *Quartos*) devolvesse alojamentos classificados em subcategorias (*Quarto Standard*, *Suíte*), implementou-se uma recolha iterativa dos descendentes (tanto no Backoffice como no `AlojamentoRepository` da API) e bloqueou-se a seleção de descendentes como categoria pai na edição.
 - **Partilha de imagens do Backoffice para Web e MAUI (incluindo via Dev Tunnel):** Como as imagens são carregadas no Backoffice (`MyHotels/wwwroot/img/`), configurou-se a `RESTfulAPI` para servir essa pasta em `/img` via `PhysicalFileProvider`, e o `CatalogoService` normaliza automaticamente os caminhos relativos com o `BaseAddress` do `HttpClient`, funcionando de forma transparente em Web, Windows e Android.
-- **Frisos deslizantes (sliders) e layout fiel ao template obrigatório sem JavaScript externo:** Implementaram-se o layout de barra superior horizontal (`display: flex !important; flex-direction: row !important;`) e os frisos deslizantes na `RCLMyHotels` combinando CSS `scroll-snap` responsivo com controlo de navegação em C# (setas `‹`/`›` e bolinhas indicadoras), garantindo comportamento consistente em Blazor Web e Blazor Hybrid (.NET MAUI).
+- **Frisos deslizantes (sliders) e layout fiel ao template obrigatório sem JavaScript externo:** Implementaram-se o layout de barra superior horizontal (`display: flex !important; flex-direction: row !important;`) e os frisos deslizantes na `RCLMyHotels` combinando CSS `scroll-snap` responsivo com controlo de navegação em C# (setas `‹`/`›`), garantindo comportamento consistente em Blazor Web e Blazor Hybrid (.NET MAUI).
+- **Mensagens de erro do Identity em inglês e seed incremental de fotografias:** Implementou-se `PortugueseIdentityErrorDescriber` no Backoffice e na `RESTfulAPI` para apresentar todas as validações de palavra-passe e conta em português, bem como um `Inicializacao.SeedAsync` idempotente (5 hotéis, 12 alojamentos com fotografias reais, 12 categorias/subcategorias, 4 modos e 6 utilizadores).
 - **Eliminação do problema N+1 na listagem de utilizadores e perfis:** Em vez de invocar `UserManager.GetRolesAsync` dentro de um ciclo sobre cada utilizador (`N+1` idas à base de dados), carregaram-se todos os utilizadores e respetivos papéis em apenas **2 consultas fixas** (`Users` com `.AsNoTracking()` e um `join` entre `UserRoles` e `Roles` indexado num `Dictionary` em memória).
 - **Gestão do ciclo de vida do `DbContext`/`UserManager` e parâmetros `?id=` em Blazor Server:** Para evitar concorrência e instâncias de longa duração em componentes interativos, recorreu-se a `IDbContextFactory<ApplicationDbContext>` e `IServiceScopeFactory` para escopos curtos por operação, bem como `OnParametersSetAsync` com guarda de identificador (`idCarregado`) nas páginas com query string `?id=`.
 - **Partilha de autenticação JWT e persistência entre Web e MAUI na `RCLMyHotels`:** Como o armazenamento local difere entre browser e dispositivos nativos, criou-se o contrato `IArmazenamentoLocal` na RCL e adicionou-se o pacote multiplataforma `Microsoft.AspNetCore.Components.Authorization`, garantindo 100% de reutilização dos serviços `JwtAuthStateProvider`, `AuthService`, `CarrinhoService` e `ReservaService` em Web, Windows e Android.

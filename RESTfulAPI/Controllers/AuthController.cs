@@ -122,8 +122,17 @@ public class AuthController : ControllerBase
                 Mensagem = "A sua conta encontra-se inativa."
             });
         }
-        // roles,, token jwt e resposta 200
+        // roles, validação de perfil Cliente (Secção 8 do enunciado), token jwt e resposta 200
         var roles = (await _userManager.GetRolesAsync(user)).ToList();
+        if (!roles.Any(r => string.Equals(r, RoleCliente, StringComparison.OrdinalIgnoreCase)))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new AuthResponseDto
+            {
+                Sucesso = false,
+                Mensagem = "Esta aplicação é exclusiva para clientes. Administradores e funcionários devem aceder pelo Backoffice."
+            });
+        }
+
         var nomeCompleto = $"{user.Nome} {user.Apelido}".Trim();
         var token = GerarTokenJwt(user, nomeCompleto, roles);
 
