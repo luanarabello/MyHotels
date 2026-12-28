@@ -297,7 +297,7 @@ A configuração de ligação à API foi centralizada em \texttt{RCLMyHotels/Api
 
 \begin{itemize}
     \item \textbf{\texttt{MyHotelsWeb}:} usa \texttt{ArmazenamentoNavegador} (\texttt{ProtectedLocalStorage}), \texttt{prerender: false} em \texttt{App.razor}, serviços registados como \texttt{AddScoped}, \texttt{ApiConfig.CriarHttpClient(...)} com suporte opcional a substituição em \texttt{appsettings.json}, \texttt{<CascadingAuthenticationState>} e \texttt{AdditionalAssemblies}.
-    \item \textbf{\texttt{MyHotelsMAUI}:} usa \texttt{ArmazenamentoMaui} (\texttt{SecureStorage.\allowbreak Default} com fallback para \texttt{Preferences.\allowbreak Default}), serviços registados como \texttt{AddSingleton}, \texttt{ApiConfig.\allowbreak CriarHttpClient()}, \texttt{AdditionalAssemblies} e configuração Windows \textit{unpackaged} (\texttt{\textless WindowsPackageType\textgreater None\textless /WindowsPackageType\textgreater}).
+    \item \textbf{\texttt{MyHotelsMAUI}:} usa \texttt{ArmazenamentoMaui} (\texttt{SecureStorage.\allowbreak Default} com fallback para \texttt{Preferences.\allowbreak Default}), serviços registados como \texttt{AddSingleton}, \texttt{ApiConfig.\allowbreak CriarHttpClient()}, \texttt{AdditionalAssemblies} e configuração Windows \textit{unpackaged} (\texttt{WindowsPackageType = None}).
 \end{itemize}
 
 % =========================================================================
@@ -340,7 +340,7 @@ Para verificar o correto funcionamento de todas as funcionalidades e regras de n
 
 \section{Plano e matriz de testes}
 
-A Tabela~\ref{tab:testes} sintetiza os dez casos de teste principais executados e validados.
+A Tabela~\ref{tab:testes} sintetiza os onze casos de teste principais executados e validados.
 
 \begin{longtable}{c l p{4.6cm} p{5.2cm} c}
     \toprule
@@ -502,7 +502,7 @@ Ao longo do desenvolvimento surgiram vários desafios técnicos relevantes, supe
     \item \textbf{Partilha de imagens do Backoffice para Web e MAUI:} configurou-se a \texttt{RESTfulAPI} para servir \texttt{MyHotels/wwwroot/img/} na rota \texttt{/img} via \texttt{PhysicalFileProvider}, com normalização automática de URLs no \texttt{CatalogoService}.
     \item \textbf{Eliminação do problema N+1 e gestão de \texttt{DbContext} em Blazor Server:} carregaram-se utilizadores e perfis em apenas duas consultas fixas e recorreu-se a \texttt{IDbContextFactory} e \texttt{IServiceScopeFactory} para escopos curtos por operação.
     \item \textbf{Persistência de JWT e carrinho entre Web e MAUI:} criou-se o contrato \texttt{IArmazenamentoLocal} na RCL, permitindo reutilizar integralmente os serviços de autenticação, carrinho e reservas nos dois hospedeiros.
-    \item \textbf{Dev Tunnel público, MAUI Windows e layout horizontal da barra de navegação:} centralizou-se o Dev Tunnel em \texttt{RCLMyHotels/ApiConfig.cs} enviando o cabeçalho \texttt{X-Tunnel-Skip-AntiPhishing-Page: true} para evitar o ecrã anti-phishing em pedidos \texttt{HttpClient}; configurou-se o \texttt{MyHotelsMAUI} em modo \textit{unpackaged} (\texttt{\textless WindowsPackageType\textgreater None\textless /WindowsPackageType\textgreater}) para eliminar o erro \texttt{MsixPackage} em Windows; e aplicou-se \texttt{display: flex !important} na navegação da RCL para alinhamento horizontal fiel ao template.
+    \item \textbf{Dev Tunnel público, MAUI Windows e layout horizontal da barra de navegação:} centralizou-se o Dev Tunnel em \texttt{RCLMyHotels/ApiConfig.cs} enviando o cabeçalho \texttt{X-Tunnel-Skip-AntiPhishing-Page: true} para evitar o ecrã anti-phishing em pedidos \texttt{HttpClient}; configurou-se o \texttt{MyHotelsMAUI} em modo \textit{unpackaged} (\texttt{WindowsPackageType = None}) para eliminar o erro \texttt{MsixPackage} em Windows; e aplicou-se \texttt{display: flex !important} na navegação da RCL para alinhamento horizontal fiel ao template.
     \item \textbf{Mensagens de erro do Identity em inglês e seed incremental de fotografias:} por omissão o ASP.NET Core Identity devolve erros de palavra-passe e conta em inglês; implementou-se \texttt{PortugueseIdentityErrorDescriber} no Backoffice e na \texttt{RESTfulAPI} para apresentar todas as validações em português, bem como um \texttt{Inicializacao.SeedAsync} idempotente que atualiza fotografias e dados sem duplicar registos.
 \end{itemize}
 
