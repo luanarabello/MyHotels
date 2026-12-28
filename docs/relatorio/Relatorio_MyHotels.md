@@ -169,32 +169,32 @@ Para validar o cumprimento integral dos requisitos funcionais, das regras de neg
 **Descrição e objetivo do teste:** Demonstra a exposição controlada dos endpoints da `RESTfulAPI` através de **Swagger** e **Dev Tunnel** (`*.devtunnels.ms`), com autenticação via botão *Authorize* (Token JWT *Bearer*). Comprova que o endpoint `POST /api/reservas` identifica o cliente exclusivamente a partir das *claims* do JWT, valida a regra de unicidade de hotel e o stock disponível, calcula o `ValorTotal` no servidor com base no `PrecoFinal` da base de dados e processa o pagamento simulado (`201 Created` com referência `SIM-...`, ou `402 Payment Required` em caso de recusa).
 
 #### Figura 2 — Backoffice (`MyHotels`): Gestão de Catálogo (Hotéis e Alojamentos)
-`![Backoffice Catálogo](prints/fig2_backoffice_catalogo.png)`
+![Backoffice Catálogo](prints/fig2_backoffice_catalogo.png)
 
 **Descrição e objetivo do teste:** Evidencia a aplicação de Gestão de Alojamentos acedida exclusivamente por `Administrador`/`Funcionário`, ligada diretamente à base de dados LocalDB via EF Core e LINQ. Mostra a listagem em `QuickGrid` com ordenação, paginação e filtros combináveis (hotel, categoria hierárquica, modo de disponibilização e estado/stock), bem como a apresentação das imagens carregadas em `wwwroot/img/` e o cálculo do `PrecoFinal` a partir de `PrecoBase` e `PercentagemLucro`.
 
 #### Figura 3 — Backoffice (`MyHotels`): Proteção de Integridade Referencial na Eliminação
-![Backoffice Integridade](prints/fig3c_backoffice_integridade.jpg)
+![Backoffice Integridade](prints/fig3c_backoffice_integridade.png)
 
 **Descrição e objetivo do teste:** Comprova que registos com dependências (hotéis com alojamentos ou reservas associadas) não podem ser eliminados fisicamente, bloqueando a operação e disponibilizando a alternativa de inativação lógica (*Inativar Hotel em vez de Apagar*) para preservar todo o histórico.
 
 #### Figura 4 — Backoffice (`MyHotels`): Gestão de Utilizadores e Hierarquia (`Funcionário`)
-![Backoffice Utilizadores](prints/fig3b_backoffice_utilizadores_func.jpg)
+![Backoffice Utilizadores](prints/fig3b_backoffice_utilizadores_func.png)
 
 **Descrição e objetivo do teste:** Valida a separação de permissões no módulo `/utilizadores`: com sessão iniciada como `Funcionário` (`func@myhotels.pt`), é possível aprovar clientes pendentes (`joao.pendente@exemplo.com`) e gerir contas `Cliente`, mas tanto o `Administrador` como a própria conta (*A tua conta*) ficam restringidos apenas a *Detalhes*, impedindo auto-desativação e auto-eliminação.
 
 #### Figura 5 — Backoffice (`MyHotels`): Listagem e Gestão de Reservas
-![Backoffice Reservas](prints/fig3_backoffice_operacoes.jpg)
+![Backoffice Reservas](prints/fig3_backoffice_reservas.png)
 
 **Descrição e objetivo do teste:** Comprova a gestão centralizada de reservas em `QuickGrid` com filtros (estado, hotel, cliente e datas de check-in), indicadores de resumo e ações rápidas (`Confirmar`, `Rejeitar` com reposição de stock e `Gerir`).
 
 #### Figura 6 — Backoffice (`MyHotels`): Expedição de Documentos e Voucher
-![Backoffice Expedição](prints/fig3d_backoffice_expedicao_voucher.jpg)
+![Backoffice Expedição](prints/fig3d_backoffice_expedicao_voucher.png)
 
-**Descrição e objetivo do teste:** Valida a transição de uma reserva confirmada e paga para `Expedida` (`/reservas/details?id=5`), com emissão do comprovativo e voucher único (`MYH-000005`) e atualização imediata do stock do alojamento (*Quarto Familiar Belém*, de 4 para 3 unidades disponíveis).
+**Descrição e objetivo do teste:** Valida a transição de uma reserva confirmada e paga para `Expedida` (`/reservas/details?id=2`), com emissão do comprovativo e voucher único (`MYH-000002`) e atualização imediata do stock do alojamento (*Apartamento T2 Praia & Piscina*, 2 unidades disponíveis).
 
 #### Figura 7 — Frontend Web (`MyHotelsWeb`): Montra Pública segundo o Template Obrigatório
-`![Frontend Web Template](prints/fig4_web_catalogo_template.png)`
+![Frontend Web Template](prints/fig4_web_catalogo_template.png)
 
 **Descrição e objetivo do teste:** Demonstra a página inicial da aplicação pública `MyHotelsWeb` a comunicar com a `RESTfulAPI` através do **Dev Tunnel**, cumprindo fielmente o template gráfico obrigatório da Secção 6 do enunciado: barra superior horizontal, friso deslizante de Hotéis/Aparthoteis, friso de Categorias/Subcategorias e filtros, palco creme central com cartões de Alojamentos, preços, disponibilidade e navegação por setas, e rodapé *"A nossa sugestão"* com destaque aleatório (`GET /api/alojamentos/destaque`).
 
@@ -203,10 +203,12 @@ Para validar o cumprimento integral dos requisitos funcionais, das regras de neg
 
 **Descrição e objetivo do teste:** Comprova a separação rigorosa de perfis exigida na Secção 8 do enunciado: ao tentar autenticar `admin@myhotels.pt` na aplicação pública, o `AuthController` valida a role `Cliente` e devolve `HTTP 403 Forbidden` com mensagem explicativa em português; como segunda camada de defesa, o `ReservasController` aplica `[Authorize(Roles = "Cliente")]`.
 
-#### Figura 9 — Frontend Web (`MyHotelsWeb`): Detalhes do Alojamento, Carrinho e Checkout
-`![Frontend Web Checkout](prints/fig5_web_carrinho_checkout.png)`
+#### Figura 9 — Frontend Web (`MyHotelsWeb`): Carrinho e Checkout com Pagamento Simulado
+![Frontend Web Carrinho](prints/fig5_web_carrinho.png)
 
-**Descrição e objetivo do teste:** Valida o percurso completo de compra/reserva do cliente: visualização das características de um alojamento (`/alojamento/{id}`), adição de unidades ao carrinho (com bloqueio automático se o utilizador tentar combinar dois hotéis diferentes), redirecionamento para autenticação apenas no momento da finalização da reserva (conforme exigido na Secção 1 do enunciado) e submissão do checkout com escolha de datas e pagamento simulado.
+![Frontend Web Checkout](prints/fig5b_web_carrinho_checkout.png)
+
+**Descrição e objetivo do teste:** Valida o percurso completo de compra/reserva do cliente: adição de unidades ao carrinho com garantia da regra de unicidade de hotel, redirecionamento para autenticação apenas no momento da finalização da reserva (Secção 1 do enunciado) e submissão do checkout com escolha de datas e pagamento simulado.
 
 #### Figura 10 — Frontend Web (`MyHotelsWeb`): Histórico *Minhas Reservas* e Voucher
 ![Minhas Reservas](prints/fig5b_web_minhas_reservas.jpg)

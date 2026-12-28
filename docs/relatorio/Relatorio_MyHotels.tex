@@ -11,7 +11,8 @@
 \DeclareUnicodeCharacter{20AC}{\texteuro}
 
 % --- Margens, tabelas, figuras e ligações ---
-\usepackage[top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage[top=2.2cm,bottom=2.2cm,left=2.3cm,right=2.3cm]{geometry}
+\usepackage[htt]{hyphenat}
 \usepackage{graphicx}
 \usepackage{float}
 \usepackage{booktabs}
@@ -23,22 +24,11 @@
 \usetikzlibrary{positioning,arrows.meta}
 \usepackage[hidelinks]{hyperref}
 
+\emergencystretch=2em
+
 \definecolor{isecRed}{HTML}{D9231B}
 \definecolor{grayLine}{HTML}{999999}
 \definecolor{grayText}{HTML}{555555}
-
-% --- Caixa discreta para reservar o espaço das capturas de ecrã antes dos prints finais ---
-\newcommand{\figplaceholder}[2]{%
-    \fcolorbox{grayLine}{black!3}{%
-        \parbox{0.92\textwidth}{%
-            \centering
-            \vspace{1.2cm}
-            {\small\color{grayText}\textbf{[Inserir captura de ecrã: \texttt{#1}]}}\\[0.25cm]
-            {\footnotesize\color{grayText}#2}
-            \vspace{1.2cm}
-        }%
-    }%
-}
 
 \begin{document}
 
@@ -276,8 +266,8 @@ Para assegurar consistência funcional e integridade dos dados em todas as camad
 
 \section{Backoffice (\texttt{MyHotels})}
 
-\paragraph{Layout, navegação, seed e localização}
-Adaptação do \texttt{MainLayout} e \texttt{NavMenu} com as secções \textit{Catálogo} e \textit{Operações} protegidas com \texttt{<AuthorizeView Roles="Administrador,Funcionario">}, página inicial com indicadores em tempo real, página \textit{Sobre}, serviço \texttt{ImagemService} com fallback \texttt{placeholder.svg}, tradução integral das mensagens do Identity para português (\texttt{PortugueseIdentityErrorDescriber}), cultura \texttt{pt-PT} e inicialização idempotente de dados de demonstração (\texttt{Inicializacao.SeedAsync}: 5 hotéis e aparthoteis, 12 alojamentos com fotografias reais em \texttt{wwwroot/img/}, 12 categorias e subcategorias, 4 modos de disponibilização e 5 contas de exemplo).
+\paragraph{Layout, autenticação, seed e localização}
+Adaptação do \texttt{MainLayout} e \texttt{NavMenu} com as secções \textit{Catálogo} e \textit{Operações} protegidas com \texttt{\textless AuthorizeView Roles="Administrador,\allowbreak Funcionario"\textgreater}, proteção do ecrã de autenticação (\texttt{Account/Login}) para bloquear contas de \texttt{Cliente}, \texttt{Pendente} ou \texttt{Inativo} (Secção~8.B do enunciado), página inicial com indicadores em tempo real, página \textit{Sobre}, serviço \texttt{ImagemService} com fallback \texttt{placeholder.svg}, tradução integral das mensagens do Identity para português (\texttt{PortugueseIdentityErrorDescriber}), cultura \texttt{pt-PT} e inicialização idempotente de dados de demonstração (\texttt{Inicializacao.SeedAsync}: aplicação automática de migrations, 5 hotéis e aparthoteis, 12 alojamentos com fotografias reais em \texttt{wwwroot/img/}, 12 categorias e subcategorias, 4 modos de disponibilização e 5 contas de exemplo).
 
 \paragraph{Gestão do catálogo}
 Implementação dos módulos CRUD completos para \textbf{Hotéis e Aparthoteis} (\texttt{/hoteis}), \textbf{Categorias e Subcategorias} (\texttt{/categorias}), \textbf{Modos de Disponibilização} (\texttt{/modos-disponibilizacao}) e \textbf{Alojamentos} (\texttt{/alojamentos}), incluindo listagens em \texttt{QuickGrid} com ordenação, paginação e filtros combináveis, gestão rápida de stock, classificação múltipla \texttt{N:M} e upload validado de imagens.
@@ -307,7 +297,7 @@ A configuração de ligação à API foi centralizada em \texttt{RCLMyHotels/Api
 
 \begin{itemize}
     \item \textbf{\texttt{MyHotelsWeb}:} usa \texttt{ArmazenamentoNavegador} (\texttt{ProtectedLocalStorage}), \texttt{prerender: false} em \texttt{App.razor}, serviços registados como \texttt{AddScoped}, \texttt{ApiConfig.CriarHttpClient(...)} com suporte opcional a substituição em \texttt{appsettings.json}, \texttt{<CascadingAuthenticationState>} e \texttt{AdditionalAssemblies}.
-    \item \textbf{\texttt{MyHotelsMAUI}:} usa \texttt{ArmazenamentoMaui} (\texttt{SecureStorage.Default} com fallback para \texttt{Preferences.Default}), serviços registados como \texttt{AddSingleton}, \texttt{ApiConfig.CriarHttpClient()}, \texttt{AdditionalAssemblies} e configuração Windows \textit{unpackaged} (\texttt{<WindowsPackageType>None</WindowsPackageType>}).
+    \item \textbf{\texttt{MyHotelsMAUI}:} usa \texttt{ArmazenamentoMaui} (\texttt{SecureStorage.\allowbreak Default} com fallback para \texttt{Preferences.\allowbreak Default}), serviços registados como \texttt{AddSingleton}, \texttt{ApiConfig.\allowbreak CriarHttpClient()}, \texttt{AdditionalAssemblies} e configuração Windows \textit{unpackaged} (\texttt{\textless WindowsPackageType\textgreater None\textless /WindowsPackageType\textgreater}).
 \end{itemize}
 
 % =========================================================================
@@ -393,8 +383,7 @@ Demonstra o acesso exclusivo de \texttt{Administrador}/\texttt{Funcionário} ao 
 
 \begin{figure}[H]
     \centering
-    % \includegraphics[width=0.92\textwidth]{prints/fig2_backoffice_catalogo.png}
-    \figplaceholder{prints/fig2\_backoffice\_catalogo.png}{Backoffice MyHotels --- Gestão de Catálogo (Hotéis e Alojamentos com fotos reais)}
+    \includegraphics[width=0.92\textwidth]{prints/fig2_backoffice_catalogo.png}
     \caption{Backoffice (\texttt{MyHotels}): gestão de alojamentos em \texttt{QuickGrid} com filtros, stock e imagens.}
     \label{fig:bo_catalogo}
 \end{figure}
@@ -404,7 +393,7 @@ Comprova que registos com dependências na base de dados não podem ser eliminad
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.92\textwidth]{prints/fig3c_backoffice_integridade.jpg}
+    \includegraphics[width=0.92\textwidth]{prints/fig3c_backoffice_integridade.png}
     \caption{Backoffice (\texttt{MyHotels}): bloqueio de eliminação física por integridade referencial com opção de inativação lógica.}
     \label{fig:bo_integridade}
 \end{figure}
@@ -414,7 +403,7 @@ Valida as regras de autorização da Secção~8 do enunciado no módulo \texttt{
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.92\textwidth]{prints/fig3b_backoffice_utilizadores_func.jpg}
+    \includegraphics[width=0.92\textwidth]{prints/fig3b_backoffice_utilizadores_func.png}
     \caption{Backoffice (\texttt{MyHotels}): gestão de utilizadores com perfil \texttt{Funcionário}, aprovação de pendentes e proteção da própria conta e do \texttt{Administrador}.}
     \label{fig:bo_utilizadores}
 \end{figure}
@@ -424,18 +413,18 @@ Evidencia a listagem de reservas em \texttt{QuickGrid} com filtros combináveis 
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.92\textwidth]{prints/fig3_backoffice_operacoes.jpg}
+    \includegraphics[width=0.92\textwidth]{prints/fig3_backoffice_reservas.png}
     \caption{Backoffice (\texttt{MyHotels}): listagem e gestão de estados de reservas em \texttt{QuickGrid}.}
     \label{fig:bo_operacoes}
 \end{figure}
 
 \paragraph{Expedição de documentos, voucher e atualização de stock}
-Comprova a conclusão do ciclo de vida de uma reserva confirmada e paga no Backoffice (\texttt{/reservas/details?id=5}). Após a expedição simulada de documentos, o estado transita para \texttt{Expedida}, é emitido o comprovativo com voucher único (\texttt{MYH-000005}) e confirma-se a atualização imediata do stock do alojamento reservado (\textit{Quarto Familiar Belém}, de 4 para 3 unidades disponíveis) (Figura~\ref{fig:bo_expedicao}).
+Comprova a conclusão do ciclo de vida de uma reserva confirmada e paga no Backoffice (\texttt{/reservas/details?id=2}). Após a expedição simulada de documentos, o estado transita para \texttt{Expedida}, é emitido o comprovativo com voucher único (\texttt{MYH-000002}) e confirma-se a atualização imediata do stock do alojamento reservado (\textit{Apartamento T2 Praia \& Piscina}, com 2 unidades disponíveis) (Figura~\ref{fig:bo_expedicao}).
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.92\textwidth]{prints/fig3d_backoffice_expedicao_voucher.jpg}
-    \caption{Backoffice (\texttt{MyHotels}): detalhe da reserva expedida com emissão do voucher \texttt{MYH-000005} e stock atualizado.}
+    \includegraphics[width=0.92\textwidth]{prints/fig3d_backoffice_expedicao_voucher.png}
+    \caption{Backoffice (\texttt{MyHotels}): detalhe da reserva expedida com emissão do voucher \texttt{MYH-000002} e stock atualizado.}
     \label{fig:bo_expedicao}
 \end{figure}
 
@@ -444,8 +433,7 @@ Evidencia a página inicial do \texttt{MyHotelsWeb} a consumir a \texttt{RESTful
 
 \begin{figure}[H]
     \centering
-    % \includegraphics[width=0.92\textwidth]{prints/fig4_web_catalogo_template.png}
-    \figplaceholder{prints/fig4\_web\_catalogo\_template.png}{Frontend Web (MyHotelsWeb) --- Montra pública segundo o template obrigatório}
+    \includegraphics[width=0.92\textwidth]{prints/fig4_web_catalogo_template.png}
     \caption{Frontend Web (\texttt{MyHotelsWeb}): catálogo público via Dev Tunnel seguindo o template obrigatório.}
     \label{fig:web_catalogo}
 \end{figure}
@@ -460,14 +448,20 @@ Valida a regra de segurança da Secção~8 do enunciado segundo a qual os perfis
     \label{fig:web_bloqueio_admin}
 \end{figure}
 
-\paragraph{Detalhes do alojamento, carrinho e checkout}
-Comprova o percurso completo de seleção e reserva: consulta das características do alojamento (\texttt{/alojamento/\{id\}}), adição ao carrinho com validação da regra de unicidade de hotel, exigência de autenticação apenas no momento da finalização da reserva (Secção 1 do enunciado) e submissão do checkout com datas e pagamento simulado (Figura~\ref{fig:web_checkout}).
+\paragraph{Carrinho de reservas e checkout com pagamento simulado}
+Comprova o percurso completo de seleção e finalização de reserva: adição de alojamentos ao carrinho com garantia da regra de unicidade de hotel e ajuste de quantidades (Figura~\ref{fig:web_carrinho}), exigência de autenticação apenas na finalização da reserva (Secção~1 do enunciado) e submissão do checkout com escolha de datas de check-in/check-out e simulação de pagamento (Figura~\ref{fig:web_checkout}).
 
 \begin{figure}[H]
     \centering
-    % \includegraphics[width=0.92\textwidth]{prints/fig5_web_carrinho_checkout.png}
-    \figplaceholder{prints/fig5\_web\_carrinho\_checkout.png}{Frontend Web (MyHotelsWeb) --- Detalhes do Alojamento, Carrinho e Checkout}
-    \caption{Frontend Web (\texttt{MyHotelsWeb}): seleção de alojamento, carrinho e finalização de reserva.}
+    \includegraphics[width=0.92\textwidth]{prints/fig5_web_carrinho.png}
+    \caption{Frontend Web (\texttt{MyHotelsWeb}): carrinho de reservas com resumo do hotel único e quantidades.}
+    \label{fig:web_carrinho}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{prints/fig5b_web_carrinho_checkout.png}
+    \caption{Frontend Web (\texttt{MyHotelsWeb}): finalização de reserva (\textit{Checkout}) com seleção de datas e pagamento simulado.}
     \label{fig:web_checkout}
 \end{figure}
 
@@ -501,14 +495,14 @@ Ao longo do desenvolvimento surgiram vários desafios técnicos relevantes, supe
 \begin{itemize}
     \item \textbf{Múltiplas categorias e subcategorias:} adotou-se uma relação \texttt{N:M} nativa em EF Core 8 entre \texttt{Alojamento} e \texttt{Categoria}, combinada com uma auto-referência opcional (\texttt{CategoriaPaiId}) e recolha iterativa dos descendentes nos filtros de catálogo.
     \item \textbf{Múltiplos caminhos de eliminação em cascata no SQL Server:} como \texttt{ItemReserva} é alcançável a partir de \texttt{Hotel} tanto via \texttt{Alojamento} como via \texttt{Reserva}, configurou-se \texttt{DeleteBehavior.Restrict} em \texttt{OnModelCreating}, evitando erros de \textit{migration} e reforçando a integridade referencial.
-    \item \textbf{Compatibilidade multiplataforma da \texttt{RCLMyHotels}:} substituiu-se o \texttt{FrameworkReference} incompatível com MAUI pelos pacotes \texttt{Microsoft.AspNetCore.Components.Web} e \texttt{Microsoft.AspNetCore.Components.Authorization}, eliminando também ficheiros \texttt{NavMenu.razor} duplicados.
+    \item \textbf{Compatibilidade multiplataforma da \texttt{RCLMyHotels}:} substituiu-se o \texttt{FrameworkReference} incompatível com MAUI pelos pacotes \texttt{Microsoft.\allowbreak AspNetCore.\allowbreak Components.\allowbreak Web} e \texttt{Microsoft.\allowbreak AspNetCore.\allowbreak Components.\allowbreak Authorization}, eliminando também ficheiros \texttt{NavMenu.razor} duplicados.
     \item \textbf{Ciclos na serialização JSON da API:} configurou-se \texttt{ReferenceHandler.IgnoreCycles} nas opções JSON da \texttt{RESTfulAPI} para serializar entidades relacionadas sem loops infinitos.
     \item \textbf{Exclusão acidental da pasta \texttt{Services/} no Backoffice:} removeu-se a diretiva \texttt{<Compile Remove="Services\textbackslash**" />} em \texttt{MyHotels.csproj}, permitindo a compilação e registo do \texttt{ImagemService}.
     \item \textbf{Compatibilidade com Bootstrap 5.1.0 e \texttt{QuickGrid}:} substituíram-se classes introduzidas apenas no Bootstrap 5.3 (como \texttt{bg-*-subtle}) por classes nativas de Bootstrap 5.1 e otimizaram-se as colunas das tabelas \texttt{QuickGrid} para eliminar o scroll horizontal.
     \item \textbf{Partilha de imagens do Backoffice para Web e MAUI:} configurou-se a \texttt{RESTfulAPI} para servir \texttt{MyHotels/wwwroot/img/} na rota \texttt{/img} via \texttt{PhysicalFileProvider}, com normalização automática de URLs no \texttt{CatalogoService}.
     \item \textbf{Eliminação do problema N+1 e gestão de \texttt{DbContext} em Blazor Server:} carregaram-se utilizadores e perfis em apenas duas consultas fixas e recorreu-se a \texttt{IDbContextFactory} e \texttt{IServiceScopeFactory} para escopos curtos por operação.
     \item \textbf{Persistência de JWT e carrinho entre Web e MAUI:} criou-se o contrato \texttt{IArmazenamentoLocal} na RCL, permitindo reutilizar integralmente os serviços de autenticação, carrinho e reservas nos dois hospedeiros.
-    \item \textbf{Dev Tunnel público, MAUI Windows e layout horizontal da barra de navegação:} centralizou-se o Dev Tunnel em \texttt{RCLMyHotels/ApiConfig.cs} enviando o cabeçalho \texttt{X-Tunnel-Skip-AntiPhishing-Page: true} para evitar o ecrã anti-phishing em pedidos \texttt{HttpClient}; configurou-se o \texttt{MyHotelsMAUI} em modo \textit{unpackaged} (\texttt{<WindowsPackageType>None</WindowsPackageType>}) para eliminar o erro \texttt{MsixPackage} em Windows; e aplicou-se \texttt{display: flex !important} na navegação da RCL para alinhamento horizontal fiel ao template.
+    \item \textbf{Dev Tunnel público, MAUI Windows e layout horizontal da barra de navegação:} centralizou-se o Dev Tunnel em \texttt{RCLMyHotels/ApiConfig.cs} enviando o cabeçalho \texttt{X-Tunnel-Skip-AntiPhishing-Page: true} para evitar o ecrã anti-phishing em pedidos \texttt{HttpClient}; configurou-se o \texttt{MyHotelsMAUI} em modo \textit{unpackaged} (\texttt{\textless WindowsPackageType\textgreater None\textless /WindowsPackageType\textgreater}) para eliminar o erro \texttt{MsixPackage} em Windows; e aplicou-se \texttt{display: flex !important} na navegação da RCL para alinhamento horizontal fiel ao template.
     \item \textbf{Mensagens de erro do Identity em inglês e seed incremental de fotografias:} por omissão o ASP.NET Core Identity devolve erros de palavra-passe e conta em inglês; implementou-se \texttt{PortugueseIdentityErrorDescriber} no Backoffice e na \texttt{RESTfulAPI} para apresentar todas as validações em português, bem como um \texttt{Inicializacao.SeedAsync} idempotente que atualiza fotografias e dados sem duplicar registos.
 \end{itemize}
 
