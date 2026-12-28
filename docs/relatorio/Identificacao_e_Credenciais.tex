@@ -5,40 +5,44 @@
 \usepackage[portuguese]{babel}
 \usepackage{lmodern}
 \usepackage{textcomp}
-\usepackage[top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage[top=2.0cm,bottom=2.0cm,left=2.0cm,right=2.0cm]{geometry}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{array}
 \usepackage{xcolor}
 \usepackage{tikz}
 
 \definecolor{isecRed}{HTML}{D9231B}
 
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
 \pagestyle{empty}
+\setlength{\parindent}{0pt}
 
 \begin{document}
 
 \begin{center}
-    \begin{tikzpicture}[scale=0.42]
+    \begin{tikzpicture}[scale=0.38]
         \fill[isecRed]
             (-1.45,0) -- (-1.45,1.45) arc (180:0:1.45) -- (1.45,0) --
             (0.75,0) -- (0.75,1.45) arc (0:180:0.75) -- (-0.75,0) -- cycle;
-    \end{tikzpicture}\\[0.5cm]
+    \end{tikzpicture}\\[0.4cm]
 
     {\normalsize Instituto Superior de Engenharia de Coimbra\\
-    Departamento de Engenharia Informática e de Sistemas}\\[0.35cm]
-    {\normalsize Programação Web --- Licenciatura em Engenharia Informática (Diurno)}\\[0.7cm]
-    {\Large\bfseries Identificação do grupo e dados de acesso}\\[0.15cm]
+    Departamento de Engenharia Informática e de Sistemas}\\[0.25cm]
+    {\normalsize Programação Web --- Licenciatura em Engenharia Informática (Diurno)}\\[0.55cm]
+    {\Large\bfseries Identificação do grupo e dados de acesso}\\[0.1cm]
     {\normalsize Trabalho prático --- MyHotels}
 \end{center}
 
-\vspace{0.7cm}
+\vspace{0.5cm}
 
 \section*{1. Identificação dos alunos}
 
-\begin{table}[h!]
-\centering
+\begin{center}
+\small
 \renewcommand{\arraystretch}{1.35}
-\begin{tabularx}{\textwidth}{X c l c}
+\begin{tabularx}{\textwidth}{L c l c}
     \toprule
     \textbf{Nome completo} & \textbf{N.\textordmasculine{} aluno} & \textbf{Ramo} & \textbf{Curso} \\
     \midrule
@@ -46,30 +50,30 @@
     Thuane Vitória Vieira de Lyra & \texttt{2024144204} & Sistemas de Informação (RSI) & LEI --- Diurno (D) \\
     \bottomrule
 \end{tabularx}
-\end{table}
+\end{center}
 
-\begin{itemize}
-    \item \texttt{LuanaSenraRabello2024129510RDADThuaneVitoriaVieiraDeLyra2024144204RSID}
-\end{itemize}
+\vspace{0.15cm}
+\textbf{Código identificador (Secção 13):}\\[0.1cm]
+{\small\texttt{LuanaSenraRabello2024129510RDADThuaneVitoriaVieiraDeLyra2024144204RSID}}
 
-\vspace{0.6cm}
+\vspace{0.55cm}
 
 \section*{2. Dados de acesso (utilizadores exemplo)}
 
-\begin{table}[h!]
-\centering
+\begin{center}
+\small
 \renewcommand{\arraystretch}{1.35}
-\begin{tabularx}{\textwidth}{l l l c X}
+\begin{tabularx}{\textwidth}{l l l c L}
     \toprule
     \textbf{Perfil} & \textbf{Username / Email} & \textbf{Password} & \textbf{Estado} & \textbf{Aplicação} \\
     \midrule
     Administrador & \texttt{admin@myhotels.pt} & \texttt{Admin\#123} & Ativo & Gestão de Hotéis (\texttt{MyHotels}) \\
     Funcionário & \texttt{func@myhotels.pt} & \texttt{Func\#123} & Ativo & Gestão de Hotéis (\texttt{MyHotels}) \\
-    Cliente & \texttt{cliente@myhotels.pt} & \texttt{Cliente\#123} & Ativo & Aplicação pública (\texttt{MyHotelsWeb} / \texttt{MyHotelsMAUI}) \\
-    Cliente & \texttt{maria.silva@exemplo.com} & \texttt{Cliente\#123} & Ativo & Aplicação pública (\texttt{MyHotelsWeb} / \texttt{MyHotelsMAUI}) \\
-    Cliente & \texttt{joao.pendente@exemplo.com} & \texttt{Cliente\#123} & Pendente & Teste de aprovação (\texttt{MyHotels}) \\
+    Cliente & \texttt{cliente@myhotels.pt} & \texttt{Cliente\#123} & Ativo & Loja pública (\texttt{Web} / \texttt{MAUI}) \\
+    Cliente & \texttt{maria.silva@exemplo.com} & \texttt{Cliente\#123} & Ativo & Loja pública (\texttt{Web} / \texttt{MAUI}) \\
+    Cliente & \texttt{joao.pendente@exemplo.com} & \texttt{Cliente\#123} & Pendente & Aprovação na gestão (\texttt{MyHotels}) \\
     \bottomrule
 \end{tabularx}
-\end{table}
+\end{center}
 
 \end{document}
